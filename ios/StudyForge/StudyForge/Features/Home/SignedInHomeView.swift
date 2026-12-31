@@ -243,17 +243,62 @@ struct SignedInHomeView: View {
                     StudyPlanView(store: container.studyPlans)
                 case .library:
                     libraryDestination
+                case .search:
+                    GlobalSearchView(
+                        materials: container.materials,
+                        summaries: container.summaries,
+                        decks: container.decks,
+                        quizzes: container.quizzes,
+                        folders: container.folders,
+                        bookmarks: container.bookmarks,
+                        recents: container.recentSearches
+                    )
+                case .courses:
+                    CoursesListView(container: container)
+                case .folders:
+                    FolderListView(
+                        store: container.folders,
+                        materials: container.materials,
+                        ownerName: container.session?.displayName ?? ""
+                    )
+                case .collections:
+                    CollectionListView(
+                        store: container.bookmarks,
+                        materials: container.materials,
+                        media: container.media,
+                        summaries: container.summaries,
+                        decks: container.decks,
+                        quizzes: container.quizzes,
+                        router: container.ai
+                    )
+                case .groups:
+                    GroupListView(
+                        store: container.groups,
+                        materials: container.materials,
+                        quizzes: container.quizzes,
+                        me: container.session?.displayName ?? ""
+                    )
+                case .calendar:
+                    CalendarView(planStore: container.studyPlans)
                 }
             }
         }
     }
 
-    /// The destinations Home pushes: the deck list, the quiz list, the plan, the library.
+    /// The destinations Home pushes: the deck list, the quiz list, the plan, the library, and the
+    /// six that used to be buried in the Library's "…" menu — search, courses, folders,
+    /// collections, groups and the calendar (Home keeps them one tap away for both roles).
     private enum HomeRoute: Hashable {
         case decks
         case quizzes
         case plan
         case library
+        case search
+        case courses
+        case folders
+        case collections
+        case groups
+        case calendar
     }
 
     // MARK: Notifications (B05)
@@ -630,6 +675,44 @@ struct SignedInHomeView: View {
                 title: L10n.planTitle.string,
                 systemImage: "calendar",
                 action: { route = .plan }
+            ),
+            // The six that used to live only in the Library's "…" menu. On Home they are one tap
+            // away for both roles — the tutor and the student see the same six.
+            SFQuickActionChips.Chip(
+                id: "search",
+                title: L10n.searchTitle.string,
+                systemImage: "magnifyingglass",
+                action: { route = .search }
+            ),
+            SFQuickActionChips.Chip(
+                id: "courses",
+                title: L10n.libraryCoursesTitle.string,
+                systemImage: "books.vertical",
+                action: { route = .courses }
+            ),
+            SFQuickActionChips.Chip(
+                id: "folders",
+                title: L10n.folderTitle.string,
+                systemImage: "folder",
+                action: { route = .folders }
+            ),
+            SFQuickActionChips.Chip(
+                id: "collections",
+                title: L10n.bookmarkTitle.string,
+                systemImage: "bookmark",
+                action: { route = .collections }
+            ),
+            SFQuickActionChips.Chip(
+                id: "groups",
+                title: L10n.groupTitle.string,
+                systemImage: "person.3",
+                action: { route = .groups }
+            ),
+            SFQuickActionChips.Chip(
+                id: "calendar",
+                title: L10n.calendarTitle.string,
+                systemImage: "calendar.day.timeline.left",
+                action: { route = .calendar }
             ),
         ])
     }

@@ -23,19 +23,33 @@ struct ReceiptMessage {
         if let last4 = receipt.last4 {
             method += " " + L10n.subscriptionCardEnding.string(last4)
         }
-        let rows = [
+
+        // SUBTOTAL AND VAT COME FROM THE FULL TOTAL. Subtotal + VAT must equal the figure this receipt
+        // calls the total, and once the wallet has paid part of the period the card charge is no longer
+        // that figure — so the split is taken from `fullTotalFils`, with the same VAT arithmetic the
+        // gateway used.
+        var rows: [(String, String)] = [
             (L10n.receiptPlan.string, receipt.plan.displayName),
             (L10n.subscriptionReceiptReference.string, receipt.tapChargeId),
             (L10n.subscriptionReceiptDate.string, receipt.paidAt.formatted(date: .long, time: .shortened)),
             (L10n.subscriptionReceiptMethod.string, method),
-            (L10n.receiptSubtotal.string, MoneyText.price(receipt.subtotalFils)),
-            (L10n.receiptVat.string, MoneyText.price(receipt.vatFils)),
+            (L10n.receiptSubtotal.string, MoneyText.price(receipt.fullSubtotalFils)),
+            (L10n.receiptVat.string, MoneyText.price(receipt.fullVatFils)),
         ]
-        .map { label, value in
-            "<tr><td style='padding:10px 0;color:#475569;border-bottom:1px solid #E2E8F0'>\(escaped(label))</td>"
-                + "<td style='padding:10px 0;text-align:right;border-bottom:1px solid #E2E8F0'>\(escaped(value))</td></tr>"
+
+        // The same two amounts the in-app receipt states: what credit covered — only when it covered
+        // something — and what the card was charged. Without them a wallet-covered order reads as free.
+        if receipt.walletFils > 0 {
+            rows.append((L10n.subscriptionReceiptWallet.string, MoneyText.price(receipt.walletFils)))
         }
-        .joined()
+        rows.append((L10n.subscriptionReceiptChargedNow.string, MoneyText.price(receipt.amountFils)))
+
+        let table = rows
+            .map { label, value in
+                "<tr><td style='padding:10px 0;color:#475569;border-bottom:1px solid #E2E8F0'>\(escaped(label))</td>"
+                    + "<td style='padding:10px 0;text-align:right;border-bottom:1px solid #E2E8F0'>\(escaped(value))</td></tr>"
+            }
+            .joined()
 
         return """
         <html><body style="margin:0;padding:24px;font-family:-apple-system,Helvetica,Arial,sans-serif;color:#0F172A;background:#FFFFFF">
@@ -47,9 +61,9 @@ struct ReceiptMessage {
           <div style="padding:24px">
             <p>\(escaped(L10n.receiptGreeting.string(name)))</p>
             <p>\(escaped(L10n.receiptThanks.string(receipt.plan.displayName)))</p>
-            <table style="width:100%;border-collapse:collapse;font-size:14px">\(rows)
+            <table style="width:100%;border-collapse:collapse;font-size:14px">\(table)
               <tr><td style="padding:14px 0;font-weight:700">\(escaped(L10n.receiptTotal.string))</td>
-              <td style="padding:14px 0;text-align:right;font-weight:700;font-size:20px;color:#0062CC">\(escaped(MoneyText.price(receipt.amountFils)))</td></tr>
+              <td style="padding:14px 0;text-align:right;font-weight:700;font-size:20px;color:#0062CC">\(escaped(MoneyText.price(receipt.fullTotalFils)))</td></tr>
             </table>
             <p style="font-size:12px;color:#64748B">\(escaped(L10n.receiptFooter.string))</p>
           </div>

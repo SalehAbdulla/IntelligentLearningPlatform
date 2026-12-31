@@ -94,6 +94,21 @@ The decorative backdrop glows are restricted to one cool family (blue `#0062CC` 
 
 **Subject colour coding** (used by course tags, calendar blocks, radar axes, 8 hues, all AA against both surfaces when used as fills with `onAccent` labels): blue, teal, rose, amber, mint, cyan, lime, slate. Deliberately excludes violet and pink, so a stack of course tags still cannot assemble itself into an AI-looking gradient.
 
+**Study-tool tints** (`ColorTokens.Tool`) — the chip in front of a Study-tools card, and in front of the section buttons on Progress and Subscription. Each is a **fill** that carries `onAccent` (`#0F172A`), never a text colour; all eight clear the 3:1 WCAG minimum for a non-text graphic, and most clear 4.5:1.
+
+| Token | Light | Dark | Note |
+|---|---|---|---|
+| `flashcards` | `#8B5CF6` | `#A78BFA` | Purple — Flashcards |
+| `spacedRepetition` | `#F59E0B` | `#FBBF24` | Orange — Spaced repetition. The semantic `warning` fill, reused rather than copied |
+| `activeRecall` | `#10B981` | `#34D399` | Green — Active recall, and the "recalled" half of its bar. The semantic `success` fill, reused |
+| `forgotten` | `#DC2626` | `#F87171` | Red — the "forgotten" half of the active-recall bar. The semantic `error` fill, reused |
+| `quizzes` | `#FB7185` | `#FDA4AF` | Coral — Quizzes |
+| `summaries` | `#38BDF8` | `#7DD3FC` | Blue — AI summaries. Lighter than `primary`, which is tuned to be read AS text |
+| `companion` | `#EC4899` | `#F472B6` | Pink — Study companion |
+| `materials` | `#10B981` | `#34D399` | Green — Study materials. The semantic `success` fill, reused |
+
+Unlike the subject palette above, these tints do include violet and pink. They are single marks on one screen — never a stack of tags — so they cannot assemble themselves into a gradient, which is the only reason the subject set excludes those hues.
+
 ### 1.2 Typography
 
 System font (SF Pro) so Dynamic Type and glyph shaping come free. **No custom font for Latin text**, a deliberate accessibility decision.

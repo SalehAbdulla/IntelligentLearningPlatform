@@ -97,6 +97,8 @@ enum ProgressCalculator {
             cardsOverdue: cardStats.overdue,
             cardsDueToday: cardStats.dueToday,
             cardsDueNext7Days: cardStats.dueNext7Days,
+            cardsRecalled: cardStats.recalled,
+            cardLapses: cardStats.lapses,
             planCompletion: planCompletion(input.plan, now: input.now)
         )
     }
@@ -380,6 +382,10 @@ enum ProgressCalculator {
         var dueToday = 0
         /// Cards falling due after today and within the next seven days.
         var dueNext7Days = 0
+        /// Cards reviewed at least once — the recall history the Active recall row reports.
+        var recalled = 0
+        /// Total lapses, pooled across every card in every deck.
+        var lapses = 0
 
         var fraction: Double { total == 0 ? 0 : Double(mastered) / Double(total) }
     }
@@ -412,7 +418,9 @@ enum ProgressCalculator {
             }.count,
             dueNext7Days: cards.filter {
                 $0.sr.dueAt >= startOfTomorrow && $0.sr.dueAt < startOfDayAfterTheSeventh
-            }.count
+            }.count,
+            recalled: cards.filter { $0.sr.reps > 0 }.count,
+            lapses: cards.reduce(0) { $0 + $1.sr.lapses }
         )
     }
 

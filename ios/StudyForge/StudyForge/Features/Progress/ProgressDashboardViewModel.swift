@@ -44,6 +44,25 @@ final class ProgressDashboardViewModel {
 
     private let summaries: (any SummaryStore)?
 
+    /// The coach conversations, when the caller holds the store.
+    ///
+    /// Optional for the same reason `summaries` is: every existing caller keeps compiling, and a
+    /// caller that does not pass it gets a Study companion row reading "None yet" rather than an
+    /// invented figure.
+    private let coach: (any CoachStore)?
+
+    /// The Study tools card's store-backed counts — summaries saved, questions asked, materials
+    /// held.
+    ///
+    /// `nil` until `loadToolCounts()` has read the stores, which is a different fact from three
+    /// zeros: "not read yet" leaves the row's value slot empty, while a zero is a real answer the
+    /// row states as "None yet".
+    ///
+    /// The deck-derived figures are deliberately NOT here: Active recall travels in the snapshot
+    /// (`cardsRecalled` / `cardLapses`), so it is read in the same calculator pass as the rest of
+    /// the dashboard's card numbers and cannot disagree with them.
+    private(set) var toolCounts: StudyToolCounts?
+
     /// "Your contributions", grouped by month then course. Derived on load; never stored.
     private(set) var contributionMonths: [ContributionMonthGroup] = []
 
@@ -56,6 +75,13 @@ final class ProgressDashboardViewModel {
     /// stores nobody opened.
     private(set) var contributions: [Contribution]?
 
+    /// Which kind "My work" is filtered to, or `nil` for every kind.
+    ///
+    /// Presentation state, but it decides WHICH derived rows are drawn, so it lives beside the
+    /// derivation: the counts, the filtered months and the sentence for an empty filter then cannot
+    /// disagree about what the student tapped.
+    private(set) var contributionFilter: Contribution.Kind?
+
     /// Correct and wrong per quiz topic, from the attempt each quiz last recorded.
     private(set) var quizTopicRows: [QuizTopicRow] = []
 
@@ -67,13 +93,42 @@ final class ProgressDashboardViewModel {
         let id: String
         let quizTitle: String
         let topic: String
+        /// Answered correctly, and asked, for this topic in the attempt the row describes.
+        ///
+        /// Carried as numbers and not only as the finished sentence, so the row's green/red bar is
+        /// drawn from the same two figures the sentence prints rather than from a re-derived share.
+        let correct: Int
+        let total: Int
         let line: String
+
+        /// The share answered correctly, for the bar. Guarded so a topic with no questions in the
+        /// attempt cannot divide by zero.
+        var fraction: Double {
+            total > 0 ? Double(correct) / Double(total) : 0
+        }
     }
 
     struct DeckForgottenRow: Identifiable, Equatable {
         let id: String
         let title: String
+        /// SM-2 lapses summed across the deck's cards. Zero is a real answer: nothing was forgotten.
+        let count: Int
         let line: String
+
+        /// Whether the row states a failure. Only a positive count turns the line red — a deck that
+        /// has never lost a card is not a warning, so its zero stays in the secondary ink.
+        var isForgotten: Bool { count > 0 }
+    }
+
+    /// The three counts the Study tools card cannot get from the snapshot, because they come from
+    /// stores read with `async` rather than from the calculator's pure inputs.
+    struct StudyToolCounts: Equatable {
+        /// Summaries currently in `SummaryStore`.
+        var summariesSaved = 0
+        /// Questions the student asked — student turns across every coach thread.
+        var coachQuestions = 0
+        /// Items in `MaterialStore`.
+        var materials = 0
     }
 
     init(
@@ -83,6 +138,7 @@ final class ProgressDashboardViewModel {
         studyPlans: any StudyPlanStore,
         profile: any ProfileService,
         summaries: (any SummaryStore)? = nil,
+        coach: (any CoachStore)? = nil,
         clock: @escaping () -> Date = { Date() },
         calendar: Calendar = .current
     ) {
@@ -92,6 +148,7 @@ final class ProgressDashboardViewModel {
         self.studyPlans = studyPlans
         self.profile = profile
         self.summaries = summaries
+        self.coach = coach
         self.clock = clock
         self.calendar = calendar
     }
@@ -141,23 +198,86 @@ final class ProgressDashboardViewModel {
                     id: "\(quiz.id):\(score.topic)",
                     quizTitle: quiz.title,
                     topic: score.topic,
+                    correct: score.correct,
+                    total: score.total,
                     line: topicLine(score)
                 )
             }
         }
 
-        deckForgottenRows = deckList.map { deck in
-            DeckForgottenRow(
+        deckForgottenRows = deckList.compactMap { deck -> DeckForgottenRow? in
+            let forgotten = ContributionLog.forgottenCount(deck)
+            // Only a deck that actually LOST a card belongs on this list. A clean deck's zero is an
+            // answer the row already gave by not being there; listing every deck with a "0" made a
+            // list of what went wrong read mostly as a list of what did not.
+            guard forgotten > 0 else { return nil }
+            return DeckForgottenRow(
                 id: deck.id,
                 title: deck.title,
-                line: forgottenLine(ContributionLog.forgottenCount(deck))
+                count: forgotten,
+                line: forgottenLine(forgotten)
             )
         }
     }
 
     var hasContributions: Bool { !contributionMonths.isEmpty }
-    var contributionsTitle: String { L10n.progressContributions.string }
+    /// "My work" — the section's own name, the one the dashboard grid's button already wears, so the
+    /// screen and the button that opens it cannot drift apart. The export report keeps its own
+    /// "Your contributions" heading (`progress.contributions`), which names the printed section.
+    var contributionsTitle: String { L10n.progressGridMyWork.string }
     var contributionsEmptyTitle: String { L10n.progressContributionsEmpty.string }
+
+    /// The one line under the title that says what the cards do.
+    var workSubtitle: String { L10n.progressMyWorkSubtitle.string }
+    /// What the list says when the selected kind has nothing in it.
+    var contributionFilterEmptyTitle: String { L10n.progressMyWorkFilterEmpty.string }
+
+    // MARK: The My work filter
+
+    /// Tapping the selected card again returns the list to every kind.
+    func toggleContributionFilter(_ kind: Contribution.Kind) {
+        contributionFilter = contributionFilter == kind ? nil : kind
+    }
+
+    /// How many artefacts of each kind the student has made — the three cards' figures.
+    ///
+    /// Counted from the SAME flat list the rows come from, so a card can never promise rows the list
+    /// below it does not hold, and no second tally can drift from the first.
+    func contributionCount(_ kind: Contribution.Kind) -> Int {
+        (contributions ?? []).filter { $0.kind == kind }.count
+    }
+
+    /// The months the screen draws: every month, or only those holding the selected kind.
+    ///
+    /// Re-derived through the same `ContributionLog.byMonth` the unfiltered list uses, so filtering
+    /// changes which rows appear and nothing about their order.
+    var visibleContributionMonths: [ContributionMonthGroup] {
+        guard let contributionFilter else { return contributionMonths }
+        return ContributionLog.byMonth(
+            (contributions ?? []).filter { $0.kind == contributionFilter },
+            calendar: calendar
+        )
+    }
+
+    /// True when a filter is on and that kind holds nothing — the state that needs a sentence rather
+    /// than a panel with only its cards in it.
+    var showsContributionFilterEmpty: Bool {
+        contributionFilter != nil && visibleContributionMonths.isEmpty
+    }
+
+    /// The three kinds' names, as both the cards and the rows print them.
+    func contributionTypeName(_ kind: Contribution.Kind) -> String {
+        switch kind {
+        case .summary:     L10n.progressWorkSummaries.string
+        case .deck:        L10n.progressWorkDecks.string
+        case .quizAttempt: L10n.progressWorkQuizAttempts.string
+        }
+    }
+
+    /// A row's second line: "<type> · <date>".
+    func contributionMetaText(_ item: Contribution) -> String {
+        "\(contributionTypeName(item.kind)) · \(contributionDateText(item))"
+    }
 
     /// A month's heading, in the screen's own locale.
     func monthTitle(_ month: Date) -> String {
@@ -170,15 +290,29 @@ final class ProgressDashboardViewModel {
     }
 
     /// "Forgotten 4 times" for a deck — the failure count the stored SM-2 state supports.
-    func forgottenLine(_ count: Int) -> String { L10n.progressForgottenCount.string(count) }
+    /// "Forgotten 4 times" for a deck — the failure count the stored SM-2 state supports.
+    ///
+    /// A count of exactly one takes the singular key: "Forgotten 1 times" is the kind of sentence that
+    /// makes a screen look unfinished.
+    func forgottenLine(_ count: Int) -> String {
+        count == 1
+            ? L10n.progressForgottenCountOne.string
+            : L10n.progressForgottenCount.string(count)
+    }
 
-    /// "3 correct · 1 wrong" for one quiz topic.
+    /// "3 of 4 correct" for one quiz topic.
     func topicLine(_ score: QuizTopicScore) -> String {
-        L10n.progressTopicCorrectWrong.string(score.correct, score.total - score.correct)
+        L10n.progressQuizCorrectOfTotal.string(score.correct, score.total)
     }
 
     var quizTopicsTitle: String { L10n.progressQuizTopics.string }
     var deckForgottenTitle: String { L10n.progressDeckForgotten.string }
+
+    /// "None forgotten" — what the list says when no deck has lost a card.
+    ///
+    /// The same sentence the Active recall row uses: both report the same absence, and a second
+    /// string saying it a second way would be a second place for it to drift.
+    var noDeckForgottenTitle: String { L10n.progressRecallNeverForgotten.string }
 
     /// True when there is a plan with sessions in it, whether or not the student has any activity.
     ///
@@ -286,7 +420,6 @@ final class ProgressDashboardViewModel {
 
     // MARK: Study tools
 
-    var tabPlanTitle: String { L10n.progressTabPlan.string }
     var tabStudyToolsTitle: String { L10n.progressTabStudyTools.string }
 
     /// The quizzes card's heading — the quiz feature's own word, reused so the two screens agree.
@@ -294,8 +427,14 @@ final class ProgressDashboardViewModel {
     var studyTakenLabel: String { L10n.progressStudyTaken.string }
     var studyAccuracyLabel: String { L10n.progressStudyAccuracy.string }
 
-    /// Whether the student has taken a quiz at all. Gates both tiles below.
-    private var hasQuizAttempts: Bool { (snapshot?.quizzesTaken ?? 0) > 0 }
+    /// The one sentence the quizzes card shows instead of three "Not available" tiles.
+    var quizzesEmptyTitle: String { L10n.progressNoQuizzes.string }
+
+    /// Whether the student has taken a quiz at all. Gates both the tiles and the empty sentence.
+    ///
+    /// Exposed rather than kept private so the card can choose ONE statement for the whole group —
+    /// three separate "no data" tiles say the same thing three times.
+    var hasQuizAttempts: Bool { (snapshot?.quizzesTaken ?? 0) > 0 }
 
     /// Attempts taken, or "Not available" until there is at least one.
     ///
@@ -337,8 +476,6 @@ final class ProgressDashboardViewModel {
 
     var toolFlashcardsLabel: String { L10n.progressToolFlashcards.string }
     var toolSpacedRepetitionLabel: String { L10n.progressToolSpacedRepetition.string }
-    var toolActiveRecallLabel: String { L10n.progressToolActiveRecall.string }
-    var toolSummariesLabel: String { L10n.progressToolSummaries.string }
 
     /// "7 of 12 mastered", or `nil` when the student has no cards — the row then reads
     /// "Not available" rather than a grinding "0 of 0".
@@ -371,6 +508,110 @@ final class ProgressDashboardViewModel {
         )
     }
 
+    // The four counted rows below Flashcards and Spaced repetition.
+
+    var toolActiveRecallLabel: String { L10n.progressToolActiveRecall.string }
+    var toolAISummariesLabel: String { L10n.progressToolAISummaries.string }
+    var toolCompanionLabel: String { L10n.progressToolCompanion.string }
+    var toolMaterialsLabel: String { L10n.progressToolMaterials.string }
+
+    /// "None yet" — what any of the four rows says in place of a 0.
+    ///
+    /// A zero beside a label on this screen reads as a verdict on the student's work rather than
+    /// as an empty history, which is the same rule the plan ring and the quiz tiles already follow.
+    var noneYetTitle: String { L10n.progressToolNoneYet.string }
+
+    /// "12 recalled", or "None yet" when no card has ever been reviewed.
+    ///
+    /// `nil` only while the snapshot itself is unloaded, so the row's value slot stays empty
+    /// instead of claiming an absence nobody has measured.
+    var activeRecallValue: String? {
+        guard let snapshot else { return nil }
+        guard snapshot.cardsRecalled > 0 else { return noneYetTitle }
+        return L10n.progressRecallValue.string(snapshot.cardsRecalled)
+    }
+
+    /// "3 forgotten", or "None forgotten" when every reviewed card has come back cleanly.
+    ///
+    /// Stated in words rather than as "0 forgotten": the row reports lapse history, and a printed
+    /// zero would be the one place on this card that measures nothing. `nil` with no recall
+    /// history at all, so the row stays a single clean line.
+    var activeRecallDetail: String? {
+        guard let snapshot, snapshot.cardsRecalled > 0 else { return nil }
+        return snapshot.cardLapses > 0
+            ? L10n.progressRecallForgotten.string(snapshot.cardLapses)
+            : L10n.progressRecallNeverForgotten.string
+    }
+
+    /// "5 saved" — summaries currently in `SummaryStore`, or "None yet".
+    var summariesSavedValue: String? {
+        guard let counts = toolCounts else { return nil }
+        guard counts.summariesSaved > 0 else { return noneYetTitle }
+        return L10n.progressSummariesSavedValue.string(counts.summariesSaved)
+    }
+
+    /// "9 asked" — the student's own turns across every coach thread, or "None yet".
+    var companionQuestionsValue: String? {
+        guard let counts = toolCounts else { return nil }
+        guard counts.coachQuestions > 0 else { return noneYetTitle }
+        return L10n.progressCompanionAskedValue.string(counts.coachQuestions)
+    }
+
+    /// "14 items" — what is in `MaterialStore`, or "None yet".
+    ///
+    /// One material reads "1 item": the `%d items` key cannot agree with its noun, so a count of
+    /// exactly one takes the singular reading. This was the "1 items" the screen used to print.
+    var materialsHeldValue: String? {
+        guard let counts = toolCounts else { return nil }
+        guard counts.materials > 0 else { return noneYetTitle }
+        guard counts.materials != 1 else { return L10n.progressMaterialsValueOne.string }
+        return L10n.progressMaterialsValue.string(counts.materials)
+    }
+
+    // MARK: This week's activity (the chart)
+
+    /// The chart card's heading — the same words the Activity screen's bars carry, so the two views of
+    /// the same week cannot call it two different things.
+    var activityChartTitle: String { L10n.progressWeeklyHeading.string }
+
+    /// What the card says instead of a line when the week holds nothing.
+    ///
+    /// "No activity yet" rather than an empty plot: an axis with no data under it looks like a failed
+    /// load, and there is a real sentence for this state.
+    var noWeeklyActivityTitle: String { L10n.progressWeekNoActivity.string }
+
+    /// Whether any of the seven days has minutes on it.
+    func hasWeeklyActivity(_ progress: ProgressSnapshot) -> Bool {
+        progress.weeklyActivity.contains { $0.minutes > 0 }
+    }
+
+    /// The whole plot as ONE sentence for VoiceOver: "This week's activity: Monday 25m, Tuesday 0m, ….
+    /// Total 3h 5m."
+    ///
+    /// Composed rather than stored because it is a list: every part is already localised — the weekday
+    /// by the system formatter, the durations by `studyTime`, the frame by one catalogue key — so no
+    /// English word order is baked into the catalogue, and the minutes it reads are the ones the marks
+    /// are drawn from.
+    func weeklyActivityAccessibilityLabel(_ progress: ProgressSnapshot) -> String {
+        let days = progress.weeklyActivity.map { day in
+            "\(day.day.formatted(.dateTime.weekday(.wide))) \(studyTime(day.minutes))"
+        }
+        return L10n.progressChartSummary.string(
+            days.joined(separator: ", "),
+            studyTime(progress.minutesThisWeek)
+        )
+    }
+
+    // MARK: The tool cards
+
+    // Flashcards, Spaced repetition and Active recall already have their second lines — the mastery,
+    // due and lapse strings above. These four are the ones no other key provided.
+
+    var toolFlashcardsNote: String { L10n.progressToolNoteFlashcards.string }
+    var toolSummariesNote: String { L10n.progressToolNoteSummaries.string }
+    var toolCompanionNote: String { L10n.progressToolNoteCompanion.string }
+    var toolMaterialsNote: String { L10n.progressToolNoteMaterials.string }
+
     // MARK: Copy
 
     var title: String { L10n.progressTitle.string }
@@ -399,8 +640,10 @@ final class ProgressDashboardViewModel {
     var noPlanDataTitle: String { L10n.progressNoPlanData.string }
     var noPlanBody: String { L10n.progressNoPlanBody.string }
     var notAvailableTitle: String { L10n.progressNotAvailable.string }
-    var notTrackedTitle: String { L10n.progressNotTracked.string }
     var openStudyPlanTitle: String { L10n.progressOpenStudyPlan.string }
+
+    /// What the quiz-topics list says before the student has sat a quiz.
+    var quizTopicsEmptyTitle: String { L10n.progressQuizTopicsEmpty.string }
 
     func masteryValue(_ percent: Int) -> String { L10n.progressMasteryValue.string(percent) }
     func streakValue(_ days: Int) -> String { L10n.progressStreakValue.string(days) }
@@ -411,9 +654,16 @@ final class ProgressDashboardViewModel {
     /// per-subject time, so the three cannot disagree about how a duration is worded.
     func studyTime(_ minutes: Int) -> String { StudyDuration.text(fromMinutes: minutes) }
 
+    /// "45m of 5 hours" — the studied time against the goal the student chose.
+    ///
+    /// A goal of exactly ONE hour takes the singular key: English cannot say "1 hours", and the
+    /// count form has no way to agree with its noun. Both keys carry the same `%@` (the
+    /// pre-formatted studied time), so the two readings differ only in that one word.
     func goalCaption(_ progress: ProgressSnapshot) -> String {
         guard let goal = progress.weeklyGoalHours else { return "" }
-        return L10n.progressGoalCaption.string(studyTime(progress.minutesThisWeek), goal)
+        let studied = studyTime(progress.minutesThisWeek)
+        guard goal != 1 else { return L10n.progressGoalCaptionOne.string(studied) }
+        return L10n.progressGoalCaption.string(studied, goal)
     }
 
     /// The encouraging line under the goal caption, or `nil` when no goal is set.
@@ -489,5 +739,28 @@ final class ProgressDashboardViewModel {
         } catch {
             state = .failed(AppError.from(error))
         }
+    }
+
+    /// Reads the three stores the Study tools card counts from.
+    ///
+    /// Kept out of `load()` for the same reason `loadContributions()` is: a store that cannot be
+    /// read must not blank the dashboard's metrics, and these are three independent local reads
+    /// whose failure has a defined answer — nothing counted. `try?` rather than `catch` is the
+    /// decision, not an oversight: a summary store that will not open means zero summaries are
+    /// KNOWN, and the row then says "None yet" instead of failing the whole screen.
+    func loadToolCounts() async {
+        let summaryList = (try? await summaries?.all()) ?? []
+        let threadList = (try? await coach?.threads()) ?? []
+        let materialList = (try? await materials.all()) ?? []
+
+        toolCounts = StudyToolCounts(
+            summariesSaved: summaryList.count,
+            // Only the STUDENT's turns are questions asked. Counting every message would fold the
+            // coach's own answers in and roughly double the figure.
+            coachQuestions: threadList.reduce(0) { total, thread in
+                total + thread.messages.filter { $0.role == .student }.count
+            },
+            materials: materialList.count
+        )
     }
 }

@@ -58,10 +58,9 @@ final class ManageSubscriptionViewModel {
     /// The most valuable coupon the balance still covers, or `nil` when it covers none.
     private(set) var availableCoupon: RewardCoupon?
 
-    /// What the account has used of its plan's allowance, and whether those numbers are sample data.
+    /// What the account has used of its plan's allowance — counted, not sampled.
     private(set) var privateGroupsUsed = 0
     private(set) var competitionsUsed = 0
-    private(set) var usageIsSample = false
 
     private let uid: String
     private let store: any SubscriptionStore
@@ -69,9 +68,11 @@ final class ManageSubscriptionViewModel {
 
     /// The counters behind the "Private groups" and "Competitions this month" rows.
     ///
-    /// A seam, not a store: neither number is aggregated anywhere yet, so the screen shows the shape
-    /// of the answer and labels it. Defaulted to `EmptyPlanUsageProvider` so a caller that only cares
-    /// about the plan panel — a test, a preview — gets zeroes and no "Sample" badge.
+    /// A seam rather than a store, because the two numbers come from two different places: the group
+    /// store and the competition usage counter. `StoredPlanUsageProvider` is the real conformance and
+    /// `ManageSubscriptionView` passes it; the default here is `EmptyPlanUsageProvider`, so a caller
+    /// that only cares about the plan panel — a test, a preview — gets zeroes rather than invented
+    /// usage.
     private let planUsage: any PlanUsageProviding
 
     /// Where the star balance comes from, and where its coupons live.
@@ -247,7 +248,12 @@ final class ManageSubscriptionViewModel {
                 id: receipt.id,
                 date: receipt.paidAt.formatted(date: .abbreviated, time: .omitted),
                 plan: receipt.plan.displayName,
-                amount: MoneyText.price(receipt.amountFils),
+                // The FULL price of the order, wallet and card added back together. The receipt's
+                // own `amountFils` is only the part the card was charged, so a purchase paid
+                // entirely from credit read "BHD 0.000" — a row that looked like a failure rather
+                // than a purchase. `walletFils` is stored on the receipt, so this is arithmetic on
+                // two recorded facts, not an estimate.
+                amount: MoneyText.price(receipt.amountFils + receipt.walletFils),
                 wallet: receipt.walletFils > 0 ? MoneyText.price(receipt.walletFils) : nil,
                 isDeclined: receipt.isDeclined
             )
@@ -281,6 +287,19 @@ final class ManageSubscriptionViewModel {
     var walletBalanceTitle: String { L10n.subscriptionWalletBalance.string }
     var walletEmptyTitle: String { L10n.subscriptionWalletEmpty.string }
     var walletUsedTitle: String { L10n.subscriptionWalletUsed.string }
+
+    /// "+BHD 1.450" for money in, "−BHD 1.450" for money out.
+    ///
+    /// The minus is the entry's own (`amountValue` has carried it since the ledger was written); the
+    /// plus is added here so the two directions are symmetric on screen and a VoiceOver user hears
+    /// which way the money moved.
+    func walletAmountText(_ entry: WalletEntry) -> String {
+        entry.kind == .credit ? "+\(entry.amountValue)" : entry.amountValue
+    }
+
+    /// Whether the row moved money INTO the account. The view tints on this fact rather than on the
+    /// glyph, so colour and sign cannot disagree.
+    func walletIsCredit(_ entry: WalletEntry) -> Bool { entry.kind == .credit }
 
     var planValue: String { plan.displayName }
 
@@ -320,8 +339,89 @@ final class ManageSubscriptionViewModel {
         return L10n.subscriptionCompetitionsUsed.string(competitionsUsed, cap)
     }
 
-    /// "Sample" while these counters are sample data, `nil` once they are real.
-    var usageSampleLabel: String? { usageIsSample ? L10n.rewardSample.string : nil }
+    // MARK: Usage bars
+
+    /// One labelled usage bar: what the account has used against the plan's ceiling.
+    ///
+    /// `fraction` is `nil` in the two cases where a bar would be a picture of something nobody
+    /// measured — an unlimited feature (no bar; the line says "Unlimited") and one the app cannot
+    /// count (the line then states the limit alone).
+    struct UsageRow: Identifiable, Equatable {
+        let id: String
+        let title: String
+        let line: String
+        let fraction: Double?
+    }
+
+    /// The three counters the plan card draws, each from the source that enforces it.
+    var usageRows: [UsageRow] {
+        var rows: [UsageRow] = []
+
+        // AI generations — the ceiling the governor enforces, and the month's spend when it is known.
+        let usage = aiUsage()
+        let aiCap = plan.monthlyAIGenerationLimit
+        if aiCap == .max {
+            rows.append(UsageRow(
+                id: "ai",
+                title: L10n.subscriptionFeatureAI.string,
+                line: usage.limit > 0
+                    ? L10n.subscriptionAIUsageUnlimited.string(usage.used)
+                    : L10n.subscriptionUnlimited.string,
+                fraction: nil
+            ))
+        } else {
+            // `limit == 0` is the provider saying it does not count this account: state the ceiling
+            // rather than draw a bar at zero, which would read as "used nothing".
+            let tracked = usage.limit > 0
+            rows.append(UsageRow(
+                id: "ai",
+                title: L10n.subscriptionFeatureAI.string,
+                line: tracked
+                    ? L10n.subscriptionAIUsageLine.string(usage.used, aiCap)
+                    : "\(aiCap)",
+                fraction: tracked && aiCap > 0
+                    ? min(1, Double(usage.used) / Double(aiCap))
+                    : nil
+            ))
+        }
+
+        // Private groups — counted from the group store, so always known.
+        if let limit = PaymentCatalogue.privateGroups(for: plan) {
+            rows.append(UsageRow(
+                id: "groups",
+                title: L10n.subscriptionFeatureGroupsMembers.string,
+                line: L10n.subscriptionPrivateGroupsUsed.string(privateGroupsUsed, limit),
+                fraction: limit > 0 ? min(1, Double(privateGroupsUsed) / Double(limit)) : nil
+            ))
+        }
+
+        // Competitions — LOCKED on Free, so absent there rather than drawn at zero.
+        if let entitlement = PaymentCatalogue.entitlement(.competitions, for: plan),
+           entitlement.isUnlocked {
+            if let cap = entitlement.cap {
+                rows.append(UsageRow(
+                    id: "competitions",
+                    title: L10n.subscriptionFeatureCompetitions.string,
+                    line: L10n.subscriptionCompetitionsUsed.string(competitionsUsed, cap),
+                    fraction: cap > 0 ? min(1, Double(competitionsUsed) / Double(cap)) : nil
+                ))
+            } else {
+                rows.append(UsageRow(
+                    id: "competitions",
+                    title: L10n.subscriptionFeatureCompetitions.string,
+                    line: L10n.subscriptionCompetitionsUnlimitedUsed.string(competitionsUsed),
+                    fraction: nil
+                ))
+            }
+        }
+
+        return rows
+    }
+
+    // The "Sample" badge that used to sit beside the two counters is gone: `usageSampleLabel` and
+    // `usageIsSample` with it. The counts are read from the group store and the competition usage
+    // counter now, so there is no sample left to label — and a badge saying "Sample" over a real
+    // count would be the worse error of the two.
 
     /// When the paid period ends — the only date this app can honestly state.
     ///
@@ -417,10 +517,9 @@ final class ManageSubscriptionViewModel {
     /// Reads the two used-of-limit counters.
     ///
     /// Failure-tolerant like the other reads: a counter that could not be read shows zero rather than
-    /// blanking a screen whose real subject is the plan, and `usageIsSample` still tells the truth
-    /// about where the numbers came from.
+    /// blanking a screen whose real subject is the plan. The zeroes say "we know of none", which is
+    /// the honest reading — not a sample dressed up as a count.
     private func loadUsage() async {
-        usageIsSample = planUsage.isSample
         privateGroupsUsed = (try? await planUsage.privateGroups(for: uid)) ?? 0
         competitionsUsed = (try? await planUsage.competitionsThisMonth(for: uid)) ?? 0
     }

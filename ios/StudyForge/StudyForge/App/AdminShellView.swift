@@ -29,10 +29,21 @@ struct AdminShellView: View {
                 route: container.notificationRoute,
                 container: container
             )
-            // No navigation-bar profile button: the dashboard's own header carries the 44 pt
-            // initials avatar (SFDashboardHeader) as the single profile tap, and a second one in
-            // the bar would be two affordances for the same screen. The destination is unchanged
-            // (`ProfileView(container:)`).
+            // The admin shell is card-based with no tab bar, so the navigation bar is the only
+            // route from here to the inbox and the account: the bell opens Notifications, the
+            // avatar opens Profile (and from there sign-out). Without these the admin could not
+            // leave the dashboard at all.
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    SFNotificationBell(
+                        destination: AnyView(NotificationsInboxView(container: container)),
+                        badge: container.notificationBadge
+                    )
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    ProfileToolbarLink(container: container)
+                }
+            }
         }
         .tint(ColorTokens.primary)
         // Same reason as `TutorShellView`: the role shell paints the surface, so a short page does

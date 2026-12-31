@@ -160,7 +160,28 @@ struct PaymentRecord: Identifiable, Equatable, Sendable, Codable {
     var walletFils: Int = 0
 
     /// The amount before VAT was added, derived, so it can never disagree with the total.
+    ///
+    /// This is the CARD share's subtotal. A receipt that prints the period's full value uses
+    /// `fullSubtotalFils` instead; the two are the same whenever the wallet was not used.
     var subtotalFils: Int { amountFils - vatFils }
+
+    /// Everything the period cost: what the card was charged plus what the wallet covered.
+    ///
+    /// `amountFils` alone is only the card's share — a wallet-covered order stores `amountFils: 0` — so
+    /// a receipt that called that "the total" would report a paid period as free. This is the figure
+    /// the period was bought for, and the one `Subscription.paidFils` records.
+    var fullTotalFils: Int { amountFils + walletFils }
+
+    /// The VAT portion of `fullTotalFils`.
+    ///
+    /// Recomputed rather than reused from `vatFils`, because that stored figure is the VAT inside the
+    /// CARD charge and the card charge is the wrong base once the wallet paid part of the period.
+    /// `PaymentCatalogue.vatPortion` is the same arithmetic the gateway ran, so the two agree exactly
+    /// whenever the wallet was not used.
+    var fullVatFils: Int { PaymentCatalogue.vatPortion(inFils: fullTotalFils) }
+
+    /// `fullTotalFils` before VAT, derived so `fullSubtotalFils + fullVatFils == fullTotalFils`.
+    var fullSubtotalFils: Int { fullTotalFils - fullVatFils }
 
     /// Whether this row is a decline rather than a purchase — what the billing history marks.
     var isDeclined: Bool { status == .failed }

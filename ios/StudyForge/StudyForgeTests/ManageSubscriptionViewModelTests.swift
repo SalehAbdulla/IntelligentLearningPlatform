@@ -258,10 +258,6 @@ struct ManageSubscriptionViewModelTests {
         #expect(viewModel.competitionsUsed == 4)
         #expect(viewModel.privateGroupsLine == L10n.subscriptionPrivateGroupsUsed.string(1, 3))
         #expect(viewModel.competitionsLine == L10n.subscriptionCompetitionsUsed.string(4, 10))
-
-        // The numbers are sample data, and the screen is told so.
-        #expect(viewModel.usageIsSample)
-        #expect(viewModel.usageSampleLabel == L10n.rewardSample.string)
     }
 
     @Test("Pro's competitions row is unlimited; Free has no competitions row at all")
@@ -292,8 +288,6 @@ struct ManageSubscriptionViewModelTests {
             uid: "u1", store: store, planUsage: EmptyPlanUsageProvider()
         )
         await empty.load()
-        #expect(empty.usageIsSample == false)
-        #expect(empty.usageSampleLabel == nil)
         #expect(empty.privateGroupsUsed == 0)
 
         let failing = ManageSubscriptionViewModel(
@@ -302,6 +296,34 @@ struct ManageSubscriptionViewModelTests {
         await failing.load()
         #expect(failing.privateGroupsUsed == 0, "a counter that cannot be read is not a screen failure")
         #expect(failing.competitionsUsed == 0)
+    }
+
+    @Test("The real provider counts the private groups this student OWNS, and skips public ones")
+    func storedProviderCountsOwnedPrivateGroups() async throws {
+        let store = InMemoryGroupStore(seededWith: [
+            // Owned, private → counted.
+            StudyGroup(
+                id: "g1", name: "Databases", kind: .privateRevision,
+                members: [GroupMember(name: "Sara", isOwner: true, uid: "u1")]
+            ),
+            // Owned, public subject space → NOT one of the student's own revision spaces.
+            StudyGroup(
+                id: "g2", name: "Algorithms", kind: .publicSubject,
+                members: [GroupMember(name: "Sara", isOwner: true, uid: "u1")]
+            ),
+            // Somebody else's → not this student's usage.
+            StudyGroup(
+                id: "g3", name: "Physics", kind: .privateRevision,
+                members: [GroupMember(name: "Omar", isOwner: true, uid: "u2")]
+            ),
+        ])
+
+        let provider = StoredPlanUsageProvider(groups: store, meName: "Sara")
+
+        #expect(provider.isSample == false, "the real counters make no sample claim")
+        #expect(try await provider.privateGroups(for: "u1") == 1)
+        #expect(try await provider.privateGroups(for: "u2") == 1)
+        #expect(try await provider.privateGroups(for: "u3") == 0)
     }
 }
 
