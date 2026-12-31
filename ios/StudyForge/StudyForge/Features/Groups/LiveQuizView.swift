@@ -392,7 +392,7 @@ struct LiveQuizView: View {
 
     private var simulationNotice: some View {
         Label(
-            "Opponents are simulated locally · shared multiplayer is Planned.",
+            "Opponents are simulated on this device.",
             systemImage: "info.circle"
         )
         .font(.sfCaption)
