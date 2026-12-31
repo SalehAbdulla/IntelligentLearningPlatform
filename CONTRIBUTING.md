@@ -6,6 +6,11 @@ enough.
 
 > **New teammate, start here:** §2 gets you running in about 30 minutes, §3 tells you
 > exactly which files are yours, and §4 is the loop you repeat every day.
+>
+> **Access & merging:** every member has GitHub **Write** (so you can open, review and merge
+> a PR) and Firebase access to `studyforge-it8108`. The exact steps — which account to use,
+> what each Firebase access level can do, the emulator that needs no access at all, and the
+> merge checklist — are in [`docs/27-TEAM-ACCESS-AND-MERGE-GUIDE.md`](docs/27-TEAM-ACCESS-AND-MERGE-GUIDE.md).
 
 ---
 
