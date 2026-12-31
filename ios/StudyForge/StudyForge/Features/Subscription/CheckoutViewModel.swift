@@ -203,6 +203,25 @@ final class CheckoutViewModel {
     /// whose stars were spent on the other tier would be accepted and then buy nothing.
     private(set) var availableStars = 0
 
+    /// The stars the account has EARNED, before anything was spent. Shown on the coupon card.
+    private(set) var earnedStars = 0
+
+    /// The stars already consumed by USED coupons.
+    private(set) var spentStars = 0
+
+    /// The three figures the coupon card's own numbers come from.
+    ///
+    /// One value rather than three loose integers so the card cannot show an earned count from one
+    /// read beside an available count from another, and so `available` is `earned - spent` by
+    /// construction rather than by a subtraction each screen would have to remember.
+    struct StarLedger: Equatable, Sendable {
+        var earned = 0
+        var spent = 0
+
+        /// What is left to spend. Never negative: a coupon list cannot spend more than was earned.
+        var available: Int { max(0, earned - spent) }
+    }
+
     let plan: SubscriptionPlan
     let term: BillingTerm
 
@@ -223,6 +242,14 @@ final class CheckoutViewModel {
     /// would be a non-isolated function type that cannot call into it.
     private let starBalance: @MainActor () async -> Int
 
+    /// The stars EARNED and the stars already SPENT, for the coupon card's three figures.
+    ///
+    /// `nil` for a caller that can only report the balance — a test, or a preview. The ledger is then
+    /// derived from that balance (all of it earned, none spent), which is the only reading a single
+    /// number supports, rather than a screen that says "Used before 0" from a source that never
+    /// looked.
+    private let starLedger: (@MainActor () async -> StarLedger)?
+
     /// The clock the coupon's expiry, the month's discount and the upgrade credit are judged
     /// against, injected so a test can pin it.
     private let now: () -> Date
@@ -235,6 +262,7 @@ final class CheckoutViewModel {
         store: (any SubscriptionStore)? = nil,
         wallet: (any WalletStore)? = nil,
         starBalance: @escaping @MainActor () async -> Int = { 0 },
+        starLedger: (@MainActor () async -> StarLedger)? = nil,
         now: @escaping () -> Date = { .now }
     ) {
         self.uid = uid
@@ -244,6 +272,7 @@ final class CheckoutViewModel {
         self.store = store
         self.wallet = wallet
         self.starBalance = starBalance
+        self.starLedger = starLedger
         self.now = now
         rebuild()
     }
@@ -514,6 +543,103 @@ final class CheckoutViewModel {
 
     var rewardCouponApplyTitle: String { L10n.subscriptionRewardCouponApply.string }
 
+    // MARK: The stars card (coupon choice)
+
+    /// Whether the stars card is drawn: it belongs to the coupon choice, above the code field.
+    var showsStarsCard: Bool { choice == .coupon }
+
+    /// "Your stars" — the card's title.
+    ///
+    /// Its own key rather than `starsYouHaveLabel`: the title names the card, while "You have" is the
+    /// label under one of the three numbers, and one string asked to do both would have to be wrong
+    /// in one of the two places.
+    var starsCardTitle: String { L10n.subscriptionStarsTitle.string }
+
+    var starsEarnedLabel: String { L10n.subscriptionStarsEarned.string }
+    var starsUsedBeforeLabel: String { L10n.subscriptionStarsUsedBefore.string }
+    var starsYouHaveLabel: String { L10n.subscriptionStarsYouHave.string }
+
+    var starsEarnedValue: String { earnedStars.formatted() }
+    var starsUsedBeforeValue: String { spentStars.formatted() }
+    var starsYouHaveValue: String { availableStars.formatted() }
+
+    /// "Stars are used only after the payment succeeds." — the note the card ends on, because
+    /// applying a coupon here spends nothing.
+    var starsAfterPaymentNote: String { L10n.subscriptionStarsAfterPayment.string }
+
+    /// The tier that pays for THIS plan. The card quotes its star cost and its money from here, so
+    /// neither figure is typed on the screen.
+    var starsTier: RewardTier? { RewardTier.tier(for: plan) }
+
+    /// The coupon the card is describing: the one applied, else the one still on offer.
+    var starsCoupon: RewardCoupon? {
+        appliedRewardCoupon ?? (showsStarsCard ? availableCoupon : nil)
+    }
+
+    /// "6% off" — the coupon's share of the list price for the SELECTED term, rounded.
+    ///
+    /// Both operands come from the rules: `RewardTier.amountFils` for the money and
+    /// `PaymentCatalogue` (through `listPriceFils`) for the price it is taken off.
+    var starsPercentOffText: String? {
+        let tier = starsTier ?? starsCoupon.flatMap { RewardTier.tier(for: $0.plan) }
+        guard let tier, let list = listPriceFils, list > 0 else { return nil }
+        let percent = Int((Double(tier.amountFils) / Double(list) * 100).rounded())
+        return L10n.subscriptionStarsPercentOff.string(percent)
+    }
+
+    /// "This coupon uses 50 stars" — the coupon's own tier, not the balance.
+    var couponStarsUsedText: String? {
+        guard let coupon = starsCoupon, let tier = RewardTier.tier(for: coupon.plan) else { return nil }
+        return L10n.subscriptionStarsCouponUses.string(tier.requiredStars)
+    }
+
+    /// "20 left" — what the account keeps once this coupon is spent.
+    var couponStarsLeftText: String? {
+        guard let coupon = starsCoupon, let tier = RewardTier.tier(for: coupon.plan) else { return nil }
+        return L10n.subscriptionStarsLeft.string(max(0, availableStars - tier.requiredStars))
+    }
+
+    /// "You pay BHD 6.920 instead of BHD 7.500".
+    ///
+    /// Before it is applied the figure is the list price less the coupon's own amount; after it is
+    /// applied the ORDER is the truth, so the sentence and the summary's total cannot disagree.
+    var couponPayInsteadText: String? {
+        guard let coupon = starsCoupon, let list = listPriceFils else { return nil }
+        let pay = appliedRewardCoupon != nil
+            ? (order?.totalFils ?? max(0, list - coupon.amountFils))
+            : max(0, list - coupon.amountFils)
+        return L10n.subscriptionStarsPayInstead.string(MoneyText.price(pay), MoneyText.price(list))
+    }
+
+    /// "30 more stars to get BHD 0.580 off Plus" — the line shown when no coupon can be offered yet.
+    ///
+    /// `nil` while a coupon IS available or applied, so the two statements never sit together.
+    var starsShortfallText: String? {
+        guard showsStarsCard, starsCoupon == nil, let tier = starsTier else { return nil }
+        let remaining = max(0, tier.requiredStars - availableStars)
+        guard remaining > 0 else { return nil }
+        return L10n.subscriptionStarsMoreToGet.string(
+            remaining,
+            MoneyText.price(tier.amountFils),
+            tier.plan.displayName
+        )
+    }
+
+    /// "50 stars = BHD 0.580 off Plus (6% off)" for every tier, priced at the SELECTED term so the
+    /// percentage quoted is the one this checkout would really take.
+    var starsTierExamples: [String] {
+        RewardTier.allCases.compactMap { tier in
+            guard let list = PaymentCatalogue.priceInFils(tier.plan, term), list > 0 else { return nil }
+            let percent = Int((Double(tier.amountFils) / Double(list) * 100).rounded())
+            return L10n.subscriptionStarsTierExample.string(
+                tier.requiredStars,
+                MoneyText.price(tier.amountFils),
+                tier.plan.displayName,
+                percent
+            )
+        }
+    }
+
     var planValue: String { plan.displayName }
 
     var termValue: String {
@@ -621,6 +747,17 @@ final class CheckoutViewModel {
         // moment ago, and offering a discount they cannot pay for would fail at the last step.
         let balance = await starBalance()
         availableStars = balance
+
+        // Earned and spent, when the caller can tell them apart. A caller that cannot gets the one
+        // reading a balance supports: everything earned, nothing spent.
+        if let starLedger {
+            let ledger = await starLedger()
+            earnedStars = ledger.earned
+            spentStars = ledger.spent
+        } else {
+            earnedStars = balance
+            spentStars = 0
+        }
 
         // Issue first. A tier is earned by the balance, so a student who reached it and came
         // straight here is owed a coupon whether or not they ever opened the stars screen. The
