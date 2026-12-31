@@ -15,10 +15,12 @@ struct ProgressDashboardView: View {
 
     @State private var viewModel: ProgressDashboardViewModel
 
-    /// Which half of the screen is showing. Held here, not in the view model: it is presentation
-    /// state with no bearing on what the numbers are, so poking the model with it would only make
-    /// the model bigger.
-    @State private var section: ProgressSection = .plan
+    /// Which month groups in "My work" the student has CLOSED.
+    ///
+    /// Held here, not in the view model: it is presentation state with no bearing on what the numbers
+    /// are. Stored as the CLOSED set so every month starts expanded without seeding state from data
+    /// that has not loaded yet.
+    @State private var collapsedMonths: Set<Date> = []
 
     /// Held for the "Open study plan" link, which pushes the real `StudyPlanView`.
     ///
@@ -45,7 +47,10 @@ struct ProgressDashboardView: View {
         // Optional so every existing caller keeps compiling; a caller that has the store passes it
         // and the "Your contributions" panel fills in. Without it the panel shows its empty state
         // rather than inventing rows.
-        summaries: (any SummaryStore)? = nil
+        summaries: (any SummaryStore)? = nil,
+        // Optional for the same reason, and read only by the Study tools card's Study companion
+        // row. A caller without it gets "None yet" rather than a made-up question count.
+        coach: (any CoachStore)? = nil
     ) {
         self.studyPlans = studyPlans
         self.recordPlanStore = studyPlans
@@ -55,7 +60,8 @@ struct ProgressDashboardView: View {
             quizzes: quizzes,
             studyPlans: studyPlans,
             profile: profile,
-            summaries: summaries
+            summaries: summaries,
+            coach: coach
         ))
     }
 
@@ -92,53 +98,67 @@ struct ProgressDashboardView: View {
         // Loaded separately: the list is independent of the metrics, so a summary store that cannot
         // be read leaves the numbers above intact.
         .task { await viewModel.loadContributions() }
+        // And a third, for the Study tools card's counted rows — same rule again: a store that will
+        // not open costs one row its number, not the screen its metrics.
+        .task { await viewModel.loadToolCounts() }
     }
 
-    // MARK: Contributions
+    // MARK: My work
 
-    /// "Your contributions" — every artefact the student made, by month then course.
+    /// "My work" — every artefact the student made, by month then course, in COLLAPSIBLE groups.
     ///
     /// The rows come from stores, never from a stored list: a deck renamed or a summary deleted
     /// changes this panel on the next load rather than leaving a row nobody can open.
-    private var contributionsPanel: some View {
+    ///
+    /// WHY THE MONTHS COLLAPSE. A student with a term's worth of work had one unbroken scroll of
+    /// every summary, deck and quiz they had ever made, and the two lists underneath — quiz topics and
+    /// deck lapses — were pushed past the end of the screen. Each month is now a disclosure group.
+    /// They start EXPANDED, because a list the student has to open to see is worse than one they can
+    /// close, and the month they were last working in is the one at the top.
+    private var myWorkPanel: some View {
         VStack(alignment: .leading, spacing: Spacing.s3) {
             Text(viewModel.contributionsTitle)
                 .font(.sfSubhead)
                 .foregroundStyle(ColorTokens.textSecondary)
+                .accessibilityAddTraits(.isHeader)
 
             if viewModel.hasContributions {
                 ForEach(viewModel.contributionMonths) { month in
-                    VStack(alignment: .leading, spacing: Spacing.s2) {
-                        Text(viewModel.monthTitle(month.month))
-                            .font(.sfSubhead)
-                            .foregroundStyle(ColorTokens.textSecondary)
+                    DisclosureGroup(isExpanded: monthExpansion(month.id)) {
+                        VStack(alignment: .leading, spacing: Spacing.s3) {
+                            ForEach(month.courses) { course in
+                                VStack(alignment: .leading, spacing: Spacing.s1) {
+                                    Text(course.course)
+                                        .font(.sfFootnote)
+                                        .foregroundStyle(ColorTokens.textTertiary)
 
-                        ForEach(month.courses) { course in
-                            VStack(alignment: .leading, spacing: Spacing.s1) {
-                                Text(course.course)
-                                    .font(.sfFootnote)
-                                    .foregroundStyle(ColorTokens.textTertiary)
+                                    ForEach(course.items) { item in
+                                        HStack(alignment: .firstTextBaseline, spacing: Spacing.s2) {
+                                            Text(item.title)
+                                                .font(.sfCallout)
+                                                .foregroundStyle(ColorTokens.textPrimary)
+                                                .multilineTextAlignment(.leading)
 
-                                ForEach(course.items) { item in
-                                    HStack(alignment: .firstTextBaseline, spacing: Spacing.s2) {
-                                        Text(item.title)
-                                            .font(.sfCallout)
-                                            .foregroundStyle(ColorTokens.textPrimary)
-                                            .multilineTextAlignment(.leading)
+                                            Spacer(minLength: Spacing.s2)
 
-                                        Spacer(minLength: Spacing.s2)
-
-                                        Text(viewModel.contributionDateText(item))
-                                            .font(.sfFootnote)
-                                            .foregroundStyle(ColorTokens.textSecondary)
-                                            .monospacedDigit()
+                                            Text(viewModel.contributionDateText(item))
+                                                .font(.sfFootnote)
+                                                .foregroundStyle(ColorTokens.textSecondary)
+                                                .monospacedDigit()
+                                        }
+                                        .frame(minHeight: Layout.minTouchTarget, alignment: .leading)
+                                        .accessibilityElement(children: .combine)
                                     }
-                                    .frame(minHeight: Layout.minTouchTarget, alignment: .leading)
-                                    .accessibilityElement(children: .combine)
                                 }
                             }
                         }
+                        .padding(.top, Spacing.s2)
+                    } label: {
+                        Text(viewModel.monthTitle(month.month))
+                            .font(.sfCallout)
+                            .foregroundStyle(ColorTokens.textPrimary)
                     }
+                    .tint(ColorTokens.primary)
                 }
             } else {
                 Text(viewModel.contributionsEmptyTitle)
@@ -155,9 +175,12 @@ struct ProgressDashboardView: View {
             Text(viewModel.quizTopicsTitle)
                 .font(.sfSubhead)
                 .foregroundStyle(ColorTokens.textSecondary)
+                .accessibilityAddTraits(.isHeader)
 
             if viewModel.quizTopicRows.isEmpty {
-                Text(viewModel.contributionsEmptyTitle)
+                // "No quiz attempts yet", not the panel's generic "nothing saved": the heading above
+                // says QUIZ TOPICS, so the reason it is empty has to name quizzes.
+                Text(viewModel.quizTopicsEmptyTitle)
                     .font(.sfFootnote)
                     .foregroundStyle(ColorTokens.textTertiary)
             } else {
@@ -211,44 +234,53 @@ struct ProgressDashboardView: View {
         .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
     }
 
+    /// Whether a month's group in "My work" is open.
+    ///
+    /// A binding over the CLOSED set, so a month is expanded until the student says otherwise — the
+    /// alternative seeds state from data that has not loaded when the view is first built, and would
+    /// show every month collapsed for a student who has just made their first summary.
+    private func monthExpansion(_ month: Date) -> Binding<Bool> {
+        Binding(
+            get: { !collapsedMonths.contains(month) },
+            set: { isOpen in
+                if isOpen {
+                    collapsedMonths.remove(month)
+                } else {
+                    collapsedMonths.insert(month)
+                }
+            }
+        )
+    }
+
     // MARK: Dashboard
 
     private func dashboard(_ snapshot: ProgressSnapshot) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.s6) {
-                sectionPicker
+                // The three things that stay: where the plan stands, the three headline figures, and
+                // the goal the student set. Everything else is one tap away in the grid below.
+                planCard(snapshot)
+                statRow(snapshot)
 
-                switch section {
-                case .plan:
-                    planCard(snapshot)
-                    statRow(snapshot)
-                    ProgressStarsCard()
-
-                    // F06 — what the calendar recorded, beside the study statistics.
-                    CalendarRecordCard(planStore: recordPlanStore)
-
-                    weeklyActivity(snapshot)
-
-                    if snapshot.goalFraction != nil {
-                        goalBar(snapshot)
-                    }
-
-                    topics(snapshot)
-                    weakTopics(snapshot)
-                    subjects(snapshot)
-
-                    // What the student actually MADE, by month and course, derived from the artefacts
-                    // they already have. Placed after the subject rows because it answers the next
-                    // question a student asks of them: "which pieces of work were those?".
-                    contributionsPanel
-
-                    // The two report screens, at the foot of the Plan tab. Both are driven by the
-                    // snapshot this screen already built, so neither can describe different data.
-                    reports(snapshot)
-
-                case .studyTools:
-                    studyTools
+                if snapshot.goalFraction != nil {
+                    goalBar(snapshot)
                 }
+
+                sectionGrid(snapshot)
+
+                // The report is not a section: it is the artefact the student leaves with, so it
+                // stays on the dashboard rather than joining the grid.
+                NavigationLink {
+                    ProgressExportView(
+                        snapshot: snapshot,
+                        contributions: viewModel.contributions,
+                        calendar: viewModel.calendar,
+                        now: viewModel.currentDate
+                    )
+                } label: {
+                    reportRow(L10n.progressOpenExport.string, systemImage: "doc.text")
+                }
+                .buttonStyle(.plain)
             }
             .padding(Layout.screenMargin)
             .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
@@ -586,37 +618,7 @@ struct ProgressDashboardView: View {
         }
     }
 
-    // MARK: Report screens
-
-    /// The two routes at the foot of the Plan tab: the badge grid and the PDF export.
-    ///
-    /// Both are pushed with the snapshot this screen already loaded, and the export screen also takes
-    /// the view model's clock and calendar, so the report prints the same period the ring above it
-    /// describes.
-    private func reports(_ snapshot: ProgressSnapshot) -> some View {
-        VStack(spacing: Spacing.s2) {
-            NavigationLink {
-                ProgressAchievementsView(
-                    states: AchievementEvaluator.evaluate(AchievementCatalogue.approved, snapshot: snapshot)
-                )
-            } label: {
-                reportRow(L10n.progressOpenAchievements.string, systemImage: "rosette")
-            }
-            .buttonStyle(.plain)
-
-            NavigationLink {
-                ProgressExportView(
-                    snapshot: snapshot,
-                    contributions: viewModel.contributions,
-                    calendar: viewModel.calendar,
-                    now: viewModel.currentDate
-                )
-            } label: {
-                reportRow(L10n.progressOpenExport.string, systemImage: "doc.text")
-            }
-            .buttonStyle(.plain)
-        }
-    }
+    // MARK: Report row
 
     /// One navigation row: glyph, name, chevron. The glyph and the chevron are decorative, and the
     /// whole row is the 44 pt target.
@@ -703,8 +705,6 @@ struct ProgressDashboardView: View {
                 .font(.sfFootnote)
                 .foregroundStyle(ColorTokens.textSecondary)
 
-            Spacer(minLength: Spacing.s2)
-
             Text(count.formatted())
                 .font(.sfBodyEmph)
                 .foregroundStyle(ColorTokens.textPrimary)
@@ -772,63 +772,172 @@ struct ProgressDashboardView: View {
         }
     }
 
-    // MARK: Section switch
+    // MARK: The section grid
 
-    /// Plan / Study tools, as a native segmented `Picker` rather than `SFSegmentedField`.
+    /// The six places the rest of this screen went, as one 2-column grid of icon buttons.
     ///
-    /// That field models "nothing chosen yet" as a `nil` selection and always draws its own caption
-    /// line — both correct for a form, both wrong for a tab, which always has exactly one section.
-    /// The control is labelled with the two section names so VoiceOver announces what it switches
-    /// between; `.segmented` keeps that label off the screen and in the accessibility tree.
-    private var sectionPicker: some View {
-        Picker("\(viewModel.tabPlanTitle) / \(viewModel.tabStudyToolsTitle)", selection: $section) {
-            ForEach(ProgressSection.allCases, id: \.self) { candidate in
-                Text(sectionTitle(candidate)).tag(candidate)
+    /// WHY THE LONG SCREEN BECAME A GRID
+    /// --------------------------------
+    /// The Plan tab stacked eleven sections under one another — a radar, a weakness list, subject
+    /// rows, the whole contribution log, the badge grid and the report — behind a segmented picker
+    /// that offered only two of them. A student checking their streak scrolled past a topic map to
+    /// find it. The card, the three stats and the goal are what the screen is FOR and they stay; each
+    /// of the six below is a question worth a screen, and each screen REUSES the section it names.
+    ///
+    /// The glyph-over-label tile is the shape the Home screen's quick actions already use, so the
+    /// dashboard adds no new control to the app.
+    private func sectionGrid(_ snapshot: ProgressSnapshot) -> some View {
+        LazyVGrid(
+            columns: [
+                GridItem(.flexible(), spacing: Spacing.s3),
+                GridItem(.flexible(), spacing: Spacing.s3),
+            ],
+            spacing: Spacing.s3
+        ) {
+            ForEach(ProgressSection.allCases) { section in
+                NavigationLink {
+                    destination(for: section, snapshot: snapshot)
+                } label: {
+                    sectionTile(section)
+                }
+                .buttonStyle(.plain)
             }
         }
-        .pickerStyle(.segmented)
     }
 
-    private func sectionTitle(_ section: ProgressSection) -> String {
-        switch section {
-        case .plan:       viewModel.tabPlanTitle
-        case .studyTools: viewModel.tabStudyToolsTitle
+    /// One grid button. The whole tile is the 44 pt target and ONE element reading "Subjects".
+    private func sectionTile(_ section: ProgressSection) -> some View {
+        VStack(spacing: Spacing.s2) {
+            Image(systemName: section.systemImage)
+                .font(.sfTitleM)
+                .foregroundStyle(ColorTokens.primary)
+                .accessibilityHidden(true)
+
+            Text(section.title)
+                .font(.sfBodyEmph)
+                .foregroundStyle(ColorTokens.textPrimary)
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
         }
+        .frame(maxWidth: .infinity)
+        .padding(Spacing.s3)
+        .frame(minHeight: Layout.minTouchTarget)
+        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+    }
+
+    /// What each grid button opens — every destination built from the sections that already existed.
+    ///
+    /// The snapshot is the one this screen loaded, so a pushed screen cannot describe a different
+    /// period from the card the student just tapped away from.
+    @ViewBuilder
+    private func destination(for section: ProgressSection, snapshot: ProgressSnapshot) -> some View {
+        switch section {
+        case .activity:
+            sectionScreen(section) {
+                weeklyActivity(snapshot)
+
+                // F06 — what the calendar recorded. It belongs with the week's activity: both answer
+                // "what did I actually do?", one from the plan and one from the calendar.
+                CalendarRecordCard(planStore: recordPlanStore)
+
+                topics(snapshot)
+                weakTopics(snapshot)
+            }
+
+        case .subjects:
+            sectionScreen(section) { subjects(snapshot) }
+
+        case .studyTools:
+            sectionScreen(section) { studyTools }
+
+        case .myWork:
+            sectionScreen(section) { myWorkPanel }
+
+        case .achievements:
+            // The badge grid is a screen in its own right and reads only the snapshot.
+            ProgressAchievementsView(
+                states: AchievementEvaluator.evaluate(AchievementCatalogue.approved, snapshot: snapshot)
+            )
+
+        case .stars:
+            // The stars card links on to the coupons screen itself, so this destination is the card.
+            sectionScreen(section) { ProgressStarsCard() }
+        }
+    }
+
+    /// A section promoted to a screen: the same content, with the scroll view, margin and title a
+    /// destination needs. The caller passes the section itself, so nothing inside it is copied.
+    private func sectionScreen<Content: View>(
+        _ section: ProgressSection,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: Spacing.s6) {
+                content()
+            }
+            .padding(Layout.screenMargin)
+            .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
+            .frame(maxWidth: .infinity)
+        }
+        .background(ColorTokens.surface)
+        .navigationTitle(section.title)
+        .navigationBarTitleDisplayMode(.inline)
     }
 
     // MARK: Study tools
 
-    /// Quizzes from real data, and the other three tools named and marked unavailable.
+    /// Quizzes from real data, then the six tools F07 can count.
     ///
-    /// Nothing here is invented: "Taken" is `quizzesTaken` and "Accuracy" is `averageQuizScore`,
-    /// both already in the snapshot. The rows that would need data F07 does not hold say
-    /// "Not available" instead of showing a zero that would read as a measurement.
+    /// THE NO-QUIZ CASE IS ONE SENTENCE, NOT THREE TILES. "Not available" in three tiles and again on
+    /// the "Last 3" line says the same thing four times in the space one sentence takes, and a word
+    /// that reads as a fault is the wrong thing to show a student who has simply not started. So the
+    /// card states "No quizzes yet" once and draws no figures at all.
+    ///
+    /// EVERY ROW BELOW THE QUIZ CARD NOW CARRIES A REAL NUMBER. Active recall, AI summaries, Study
+    /// companion and Study materials used to print "Not tracked yet" forever because nothing fed
+    /// them. Each is now counted from the store that owns it: the cards' SM-2 state pooled across
+    /// every deck (recalled at least once, and total lapses), `SummaryStore`, the student's own
+    /// turns in `CoachStore`, and `MaterialStore`. The placeholder is therefore gone rather than
+    /// hidden — a row that cannot have a value is not a row, and none of these is in that position
+    /// any more. A zero reads "None yet", because a printed 0 on this screen reads as a poor result
+    /// rather than as an empty history.
     private var studyTools: some View {
         VStack(alignment: .leading, spacing: Spacing.s6) {
             VStack(alignment: .leading, spacing: Spacing.s3) {
                 heading(viewModel.quizzesHeading, systemImage: "checklist")
 
-                HStack(spacing: Spacing.s3) {
-                    tile(value: viewModel.studyTakenValue, label: viewModel.studyTakenLabel)
-                    tile(value: viewModel.studyAccuracyValue, label: viewModel.studyAccuracyLabel)
-                    tile(value: viewModel.studyBestValue, label: viewModel.studyBestLabel)
-                }
+                if viewModel.hasQuizAttempts {
+                    HStack(spacing: Spacing.s3) {
+                        tile(value: viewModel.studyTakenValue, label: viewModel.studyTakenLabel)
+                        tile(value: viewModel.studyAccuracyValue, label: viewModel.studyAccuracyLabel)
+                        tile(value: viewModel.studyBestValue, label: viewModel.studyBestLabel)
+                    }
 
-                // The three most recent sittings, newest first. A caption line rather than a fourth
-                // tile: three percentages set in `sfTitleL` would collide in the width of a phone,
-                // and the list is an aside to the headline figures above it.
-                HStack(spacing: Spacing.s2) {
-                    Text(viewModel.studyRecentLabel)
-                        .font(.sfCaption)
+                    // The three most recent sittings, newest first. A caption line rather than a
+                    // fourth tile: three percentages set in `sfTitleL` would collide in the width of
+                    // a phone, and the list is an aside to the headline figures above it.
+                    HStack(spacing: Spacing.s2) {
+                        Text(viewModel.studyRecentLabel)
+                            .font(.sfCaption)
+                            .foregroundStyle(ColorTokens.textSecondary)
+
+                        Text(viewModel.studyRecentValue)
+                            .font(.sfFootnote)
+                            .foregroundStyle(ColorTokens.textPrimary)
+
+                        Spacer(minLength: 0)
+                    }
+                    .accessibilityElement(children: .combine)
+                } else {
+                    Text(viewModel.quizzesEmptyTitle)
+                        .font(.sfCallout)
                         .foregroundStyle(ColorTokens.textSecondary)
-
-                    Text(viewModel.studyRecentValue)
-                        .font(.sfFootnote)
-                        .foregroundStyle(ColorTokens.textPrimary)
-
-                    Spacer(minLength: 0)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                .accessibilityElement(children: .combine)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(Spacing.s4)
@@ -839,8 +948,14 @@ struct ProgressDashboardView: View {
                 toolRow(viewModel.toolSpacedRepetitionLabel,
                         value: viewModel.spacedRepetitionValue,
                         detail: viewModel.spacedRepetitionBreakdown)
-                toolRow(viewModel.toolActiveRecallLabel, value: nil)
-                toolRow(viewModel.toolSummariesLabel, value: nil)
+                // The four that used to read "Not tracked yet". Each value comes from a store, so
+                // the only absence left to state is a genuine zero — and that says "None yet".
+                toolRow(viewModel.toolActiveRecallLabel,
+                        value: viewModel.activeRecallValue,
+                        detail: viewModel.activeRecallDetail)
+                toolRow(viewModel.toolAISummariesLabel, value: viewModel.summariesSavedValue)
+                toolRow(viewModel.toolCompanionLabel, value: viewModel.companionQuestionsValue)
+                toolRow(viewModel.toolMaterialsLabel, value: viewModel.materialsHeldValue)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(Spacing.s4)
@@ -864,20 +979,18 @@ struct ProgressDashboardView: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// One tool row. `value == nil` means "we hold no data for this", which is stated rather than
-    /// left blank or filled with a zero.
+    /// One tool row. `value == nil` means "we hold no data for this", and the row then states nothing
+    /// in the value slot rather than printing a placeholder.
     ///
-    /// THE NO-DATA STATE IS A CAPTION, NOT A FIGURE. It used to print "Not available" at the value's
-    /// own size, which at large type wrapped and hyphenated ("Not avail-able") in a trailing slot a
-    /// few characters wide — a broken-looking row, and a word that reads as a fault rather than as
-    /// "not yet". It is now a smaller secondary caption, kept to ONE line and scaled down rather
-    /// than wrapped, so it can never hyphenate. The row's height is unchanged: the label is
-    /// `sfCallout` and sets the HStack's height, and a `sfCaption` value is shorter than it — so
-    /// these rows line up exactly with the rows that do have a figure.
+    /// "NOT TRACKED YET" IS GONE, AND SO IS THE STATE THAT NEEDED IT. Every row on this card is now
+    /// counted from a store, so `value` is `nil` for exactly one honest reason: the count has not
+    /// been read yet, and the row leaves its value slot empty rather than claiming an absence
+    /// nobody measured. A row whose count really is zero states "None yet"; flashcards and spaced
+    /// repetition keep their own rule, where no cards at all reads as no value.
     ///
-    /// `detail` is an optional second line for a row whose headline figure has a breakdown behind
-    /// it — today, the spaced-repetition schedule. `nil` leaves the row exactly as it was, so the
-    /// rows with no data still read as one clean line.
+    /// `detail` is an optional second line for a row whose headline figure has a breakdown behind it
+    /// — today, the spaced-repetition schedule. `nil` leaves the row exactly as it was, so a row with
+    /// no cards still reads as one clean line.
     private func toolRow(_ label: String, value: String?, detail: String? = nil) -> some View {
         VStack(alignment: .leading, spacing: Spacing.s1) {
             HStack(spacing: Spacing.s2) {
@@ -891,13 +1004,6 @@ struct ProgressDashboardView: View {
                     Text(value)
                         .font(.sfFootnote)
                         .foregroundStyle(ColorTokens.textSecondary)
-                } else {
-                    Text(viewModel.notTrackedTitle)
-                        .font(.sfCaption)
-                        .foregroundStyle(ColorTokens.textSecondary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                        .allowsTightening(true)
                 }
             }
 
@@ -940,13 +1046,48 @@ struct ProgressDashboardView: View {
 
 // MARK: - Section
 
-/// The two halves of the progress screen.
+/// The six destinations the dashboard's grid offers, in reading order.
 ///
-/// A tab, not a form choice: there is always exactly one, which is why the selection is not optional
-/// here and the control is a plain `Picker` rather than `SFSegmentedField`.
-private enum ProgressSection: Hashable, CaseIterable {
-    case plan
+/// A `CaseIterable` enum rather than six hard-coded tiles: the grid, each tile's glyph and its label
+/// then come from ONE list, so a section cannot appear in the grid carrying another section's icon,
+/// and the order is the declaration order rather than six separate placements.
+///
+/// It replaces the Plan / Study tools segmented picker, which offered two of the six and left the
+/// other four stacked under them.
+private enum ProgressSection: String, CaseIterable, Identifiable {
+    case activity
+    case subjects
     case studyTools
+    case myWork
+    case achievements
+    case stars
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .activity:     L10n.progressGridActivity.string
+        case .subjects:     L10n.progressGridSubjects.string
+        // The one label the section already owned: "Study tools" names both the button and the
+        // screen it opens, so it is reused rather than duplicated under a second key.
+        case .studyTools:   L10n.progressTabStudyTools.string
+        case .myWork:       L10n.progressGridMyWork.string
+        case .achievements: L10n.progressOpenAchievements.string
+        case .stars:        L10n.progressGridStars.string
+        }
+    }
+
+    /// Decorative only: every tile is announced by its label, and the glyph is hidden from VoiceOver.
+    var systemImage: String {
+        switch self {
+        case .activity:     "chart.bar.xaxis"
+        case .subjects:     "book"
+        case .studyTools:   "checklist"
+        case .myWork:       "folder"
+        case .achievements: "rosette"
+        case .stars:        "star.fill"
+        }
+    }
 }
 
 // MARK: - The ring
@@ -1013,7 +1154,8 @@ private struct PlanRing: View {
             decks: InMemoryDeckStore(),
             quizzes: InMemoryQuizStore(),
             studyPlans: InMemoryStudyPlanStore(),
-            profile: MockProfileService(latency: .zero)
+            profile: MockProfileService(latency: .zero),
+            coach: InMemoryCoachStore()
         )
     }
 }
