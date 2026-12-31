@@ -58,10 +58,9 @@ final class ManageSubscriptionViewModel {
     /// The most valuable coupon the balance still covers, or `nil` when it covers none.
     private(set) var availableCoupon: RewardCoupon?
 
-    /// What the account has used of its plan's allowance, and whether those numbers are sample data.
+    /// What the account has used of its plan's allowance — counted, not sampled.
     private(set) var privateGroupsUsed = 0
     private(set) var competitionsUsed = 0
-    private(set) var usageIsSample = false
 
     private let uid: String
     private let store: any SubscriptionStore
@@ -69,9 +68,11 @@ final class ManageSubscriptionViewModel {
 
     /// The counters behind the "Private groups" and "Competitions this month" rows.
     ///
-    /// A seam, not a store: neither number is aggregated anywhere yet, so the screen shows the shape
-    /// of the answer and labels it. Defaulted to `EmptyPlanUsageProvider` so a caller that only cares
-    /// about the plan panel — a test, a preview — gets zeroes and no "Sample" badge.
+    /// A seam rather than a store, because the two numbers come from two different places: the group
+    /// store and the competition usage counter. `StoredPlanUsageProvider` is the real conformance and
+    /// `ManageSubscriptionView` passes it; the default here is `EmptyPlanUsageProvider`, so a caller
+    /// that only cares about the plan panel — a test, a preview — gets zeroes rather than invented
+    /// usage.
     private let planUsage: any PlanUsageProviding
 
     /// Where the star balance comes from, and where its coupons live.
@@ -320,8 +321,10 @@ final class ManageSubscriptionViewModel {
         return L10n.subscriptionCompetitionsUsed.string(competitionsUsed, cap)
     }
 
-    /// "Sample" while these counters are sample data, `nil` once they are real.
-    var usageSampleLabel: String? { usageIsSample ? L10n.rewardSample.string : nil }
+    // The "Sample" badge that used to sit beside the two counters is gone: `usageSampleLabel` and
+    // `usageIsSample` with it. The counts are read from the group store and the competition usage
+    // counter now, so there is no sample left to label — and a badge saying "Sample" over a real
+    // count would be the worse error of the two.
 
     /// When the paid period ends — the only date this app can honestly state.
     ///
@@ -417,10 +420,9 @@ final class ManageSubscriptionViewModel {
     /// Reads the two used-of-limit counters.
     ///
     /// Failure-tolerant like the other reads: a counter that could not be read shows zero rather than
-    /// blanking a screen whose real subject is the plan, and `usageIsSample` still tells the truth
-    /// about where the numbers came from.
+    /// blanking a screen whose real subject is the plan. The zeroes say "we know of none", which is
+    /// the honest reading — not a sample dressed up as a count.
     private func loadUsage() async {
-        usageIsSample = planUsage.isSample
         privateGroupsUsed = (try? await planUsage.privateGroups(for: uid)) ?? 0
         competitionsUsed = (try? await planUsage.competitionsThisMonth(for: uid)) ?? 0
     }
