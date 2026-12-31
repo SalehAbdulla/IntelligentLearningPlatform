@@ -116,6 +116,20 @@ enum PaymentCatalogue {
     /// chances to disagree, and disagreement shows up as a receipt that does not add up.
     static let vatPercent = 10
 
+    /// The VAT portion INSIDE a VAT-inclusive amount, in fils.
+    ///
+    /// VAT is extracted from the inclusive figure and never added on top (docs/04 §6), so
+    /// `vatPortion + (total - vatPortion) == total` exactly: the VAT is the rounded remainder rather
+    /// than a second rounded number.
+    ///
+    /// ONE function, because two callers need this arithmetic for two different bases: the gateway
+    /// splits what it charges, and the receipt splits the period's FULL value (charge plus wallet).
+    /// A second copy of this rounding would be a receipt whose subtotal and VAT do not add up to the
+    /// total it prints.
+    static func vatPortion(inFils total: Int) -> Int {
+        Int((Double(total) * Double(vatPercent) / Double(100 + vatPercent)).rounded())
+    }
+
     /// The plans shown on the paywall, in display order (L01).
     static let purchasablePlans: [SubscriptionPlan] = [.free, .plus, .pro]
 
