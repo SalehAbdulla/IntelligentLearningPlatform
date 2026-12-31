@@ -642,7 +642,7 @@ struct RewardCouponTests {
         #expect(model.coupons.count == 2, "a second visit does not re-issue a tier")
     }
 
-    @Test("A spent coupon is badged Used, a lapsed one Expired, and both keep their code")
+    @Test("A spent coupon is badged Used, a lapsed one Expired, and an unspent one Ready")
     func couponBadges() async {
         var used = RewardCoupon(tier: .plus, issuedAt: now)
         used.usedAt = now
@@ -653,6 +653,7 @@ struct RewardCouponTests {
             issuedAt: now.addingTimeInterval(-40 * 24 * 60 * 60),
             expiresAt: now.addingTimeInterval(-24 * 60 * 60)
         )
+        let live = RewardCoupon(tier: .plus, issuedAt: now)
 
         let model = RewardCouponsViewModel(
             uid: "u1",
@@ -664,22 +665,64 @@ struct RewardCouponTests {
 
         #expect(model.statusLabel(used) == "Used")
         #expect(model.statusLabel(lapsed) == "Expired")
-        #expect(model.statusLabel(RewardCoupon(tier: .plus, issuedAt: now)) == nil)
+        // Ready is a STATE, not the absence of one: a usable coupon says so too.
+        #expect(model.statusLabel(live) == "Ready")
+
+        // The enum is the same fact the ticket card picks its symbol and tint from, so the badge's
+        // words and its glyph cannot disagree.
+        #expect(model.status(of: used) == .used)
+        #expect(model.status(of: lapsed) == .expired)
+        #expect(model.status(of: live) == .ready)
 
         // The code is on the row, which is how a student checks what they already spent.
         #expect(model.couponCodeLine(used) == "Code: \(used.code)")
         #expect(model.couponCodeLine(lapsed) == "Code: STARS-PRO-BBB333")
         #expect(model.couponLine(lapsed) == "BHD\u{00A0}1.500 off Pro")
+
+        // The spoken row ends with the state, because the row itself never shows a bare badge alone.
+        #expect(model.rowAccessibilityLabel(lapsed).hasSuffix(", Expired"))
+        #expect(model.rowAccessibilityLabel(live).hasSuffix(", Ready"))
     }
 
-    @Test("The 'How stars work' card is computed from the rules, not typed into the view")
-    func howStarsWorkCard() {
+    @Test("The screen names its sections the way the design does")
+    func sectionHeadings() {
         let model = RewardCouponsViewModel(
             uid: "u1",
             items: EmptyRewardItemProvider(),
             store: InMemoryRewardCouponStore(),
             now: { self.now }
         )
+
+        #expect(model.couponsTitle == "My coupons")
+        #expect(model.contributionsTitle == "Your rated quizzes")
+        #expect(model.howToEarnTitle == "How to earn")
+        #expect(model.rulesTitle == "Rules")
+    }
+
+    @Test("'How to earn' is computed from the rules, not typed into the view")
+    func howToEarnSection() {
+        let model = RewardCouponsViewModel(
+            uid: "u1",
+            items: EmptyRewardItemProvider(),
+            store: InMemoryRewardCouponStore(),
+            now: { self.now }
+        )
+
+        // Three steps, in the order the rule applies them.
+        #expect(model.earnSteps == [.share, .ratings, .value])
+        #expect(model.stepTitle(.share) == "Share a quiz in a group")
+        #expect(model.stepTitle(.ratings) == "Get enough Plus and Pro ratings")
+        #expect(model.stepTitle(.value) == "Get stars for the average")
+
+        // Every number in the step bodies is asked of the rule rather than typed here.
+        #expect(model.stepDetail(.ratings) == "A quiz counts once "
+            + "\(StarRewards.requiredRaters(otherMembers: 0)) to "
+            + "\(StarRewards.requiredRaters(otherMembers: .max)) "
+            + "Plus or Pro members have rated it and its average is "
+            + "\(model.averageText(Double(StarRewards.qualifyingAverage))) or higher.")
+        #expect(model.stepDetail(.value) == "Stars = rating × "
+            + "\(StarRewards.starsPerAveragePoint), and one quiz is worth at most "
+            + "\(StarRewards.maxStarsPerContribution).")
 
         // Average → stars, straight from the scale: below the bar earns nothing.
         #expect(model.howRatingRows.map(\.label) == ["Below 4.0", "4.0", "4.5", "5.0"])
@@ -689,16 +732,15 @@ struct RewardCouponTests {
         #expect(model.howTierRows.map(\.label) == ["50 stars", "100 stars"])
         #expect(model.howTierRows.map(\.value) == ["BHD\u{00A0}0.580 off Plus", "BHD\u{00A0}1.500 off Pro"])
 
-        // The worked example adds up in front of the student: 3 × 20 = 60, less the 50-star tier.
-        #expect(model.howExample == "3 quizzes rated 4.0 = 60 stars. Use 50, 10 stay.")
-
-        // Four rules, and every number in them is asked of the rule rather than typed here.
-        #expect(model.howNotes.count == 4)
+        // Five rules, and every number in them is asked of the rule rather than typed here.
+        #expect(model.howNotes.count == 5)
         #expect(model.howNotes[1] == "A quiz needs "
             + "\(StarRewards.requiredRaters(otherMembers: 0)) to "
             + "\(StarRewards.requiredRaters(otherMembers: .max)) "
             + "Plus and Pro ratings before its stars count, depending on the group size.")
         #expect(model.howNotes[2] == "A coupon lasts \(RewardCoupon.validityDays) days.")
+        // The last rule is WHEN the stars arrive, and the window is the rule's own constant.
+        #expect(model.howNotes[4] == L10n.rewardStarsAddedNote.string(StarRewards.ratingWindowDays))
     }
 }
 
