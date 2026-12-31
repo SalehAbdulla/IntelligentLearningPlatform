@@ -61,3 +61,45 @@ struct EmptyPlanUsageProvider: PlanUsageProviding {
 
     func competitionsThisMonth(for uid: String) async throws -> Int { 0 }
 }
+
+/// The real counters: the groups this student actually owns, and the competitions they have started
+/// this calendar month.
+///
+/// WHY THESE TWO SOURCES AND NOT A NEW STORE
+/// -----------------------------------------
+/// Both numbers already exist. `privateGroups` is the same rule `GroupListViewModel.ownedCount` uses
+/// — `StudyGroup.isHost`, resolved by uid and falling back to the display name only for legacy
+/// owner members — so the subscription screen and the group list cannot disagree about how many
+/// spaces the student is using. `competitionsThisMonth` is `GroupQuizUsageStore`, the store the
+/// competition screen itself enforces the Plus cap with, so the row quotes the number the gate uses
+/// rather than a second copy of it.
+///
+/// A PUBLIC subject group is not counted: it is the shared class space a tutor opened, not one of the
+/// student's own private revisions spaces, and the plan's allowance is about the latter.
+struct StoredPlanUsageProvider: PlanUsageProviding {
+
+    /// The groups store the group list reads.
+    let groups: any GroupStore
+
+    /// The signed-in student's display name, used ONLY for the legacy name match in `isHost` — the
+    /// same fallback `GroupListViewModel` makes for a group whose owner has no uid.
+    let meName: String
+
+    /// Where the per-account competition counter lives. `nil` uses the store's own default, which is
+    /// the same directory the competition screen writes to.
+    var directory: URL? = nil
+
+    /// These are real counts, so no "Sample" badge is drawn.
+    var isSample: Bool { false }
+
+    func privateGroups(for uid: String) async throws -> Int {
+        let all = try await groups.all()
+        return all.filter { group in
+            !group.isPublicSubject && group.isHost(uid: uid, named: meName)
+        }.count
+    }
+
+    func competitionsThisMonth(for uid: String) async throws -> Int {
+        try await GroupQuizUsageStore(userID: uid, directory: directory).usage().competitionsStarted
+    }
+}
