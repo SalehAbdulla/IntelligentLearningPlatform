@@ -80,7 +80,10 @@ struct BookmarkFirestoreMapperTests {
     @Test("A collection's colour and icon round-trip through the mapper")
     func collectionAppearanceRoundTrips() throws {
         let collection = BookmarkCollection(
-            id: "c1", name: "Exam revision", colorName: "teal", iconName: "flask"
+            id: "c1", name: "Exam revision",
+            createdAt: Date(timeIntervalSince1970: 1_700_000_000),
+            updatedAt: Date(timeIntervalSince1970: 1_700_000_000),
+            colorName: "teal", iconName: "flask"
         )
 
         let document = BookmarkFirestoreMapper.collectionDocument(collection, ownerUid: owner)
