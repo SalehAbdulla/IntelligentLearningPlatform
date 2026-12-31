@@ -147,6 +147,22 @@ struct StudyPlanInput: Equatable, Sendable, Codable {
     /// path has to be inert when there is nothing in it.
     var blocks: [StudyBlock]
 
+    /// The session length the student chose on G04, or `nil` to use the intensity's own length.
+    ///
+    /// STORED AS SUPPLIED, and that is deliberate (corrected 2 Dec 2026). It is never rewritten: an
+    /// unacceptable value stays in the document so it can be REPORTED, and `sessionDurationChoice`
+    /// distinguishes "no choice was ever made" (`.intensity`, which is also what every pre-G04 plan
+    /// decodes to) from "a choice was made that the control cannot produce" (`.refused`). Consumers use
+    /// `effectiveSessionMinutes`, not this property, so the fallback exists in exactly one place.
+    ///
+    /// WHY A STORED OVERRIDE IS JUSTIFIED HERE AND `partial` WAS NOT
+    /// ------------------------------------------------------------
+    /// This is the student's own input, like `weeklyHours` or `blockedDays`: a plan generated at 90
+    /// minutes must reload at 90 minutes, or the calendar would redraw a week the student never
+    /// chose. It records a choice that already happened. `partial` recorded a POLICY (J-4) that had
+    /// not been approved. A value the UI can produce needs storing; a rule nobody has made does not.
+    var sessionMinutes: Int?
+
     init(
         subjects: [String],
         weeklyHours: Int,
@@ -157,7 +173,8 @@ struct StudyPlanInput: Equatable, Sendable, Codable {
         timeBlocks: [TimeSlot] = [],
         partStartHour: Int? = nil,
         partHours: Int? = nil,
-        blocks: [StudyBlock] = []
+        blocks: [StudyBlock] = [],
+        sessionMinutes: Int? = nil
     ) {
         self.subjects = subjects
         self.weeklyHours = weeklyHours
@@ -169,6 +186,37 @@ struct StudyPlanInput: Equatable, Sendable, Codable {
         self.partStartHour = Self.canonicalPartStartHour(partStartHour)
         self.partHours = Self.canonicalPartHours(partHours)
         self.blocks = Self.canonicalBlocks(blocks)
+        // KEPT AS SUPPLIED, NOT CANONICALISED (corrected 2 Dec 2026).
+        //
+        // The first version threw an unacceptable length away here and stored `nil`, which made
+        // "the student asked for 7 minutes" indistinguishable from "this plan predates G04" — the
+        // student's own input deleted, and the intensity applied as though they had never chosen.
+        // The value is now preserved verbatim and `sessionDurationChoice` names what it is; the
+        // planner reads `effectiveSessionMinutes`, so nothing that used to schedule differently now
+        // does. See `SessionDurationChoice` for why the invalid case is named rather than resolved.
+        self.sessionMinutes = sessionMinutes
+    }
+
+    /// What the stored length means, in three cases rather than one optional.
+    ///
+    /// The ONE place the three-way question is answered, so a consumer cannot collapse the cases by
+    /// reading `sessionMinutes` directly and treating `nil` as "nothing was chosen" — which is true for
+    /// a legacy plan and false for a refused one.
+    var sessionDurationChoice: SessionDurationChoice {
+        guard let sessionMinutes else { return .intensity }
+        return SessionDurationRule.isAllowed(sessionMinutes)
+            ? .explicit(sessionMinutes)
+            : .refused(sessionMinutes)
+    }
+
+    /// The length the planner should actually use.
+    ///
+    /// `.explicit` wins; `.intensity` and `.refused` both fall back to the intensity, which is what
+    /// every pre-G04 plan and every invalid value already did — this is the SAME scheduling behaviour,
+    /// reached through a named decision instead of an erased `nil`. A caller that wants to treat
+    /// `.refused` as an error asks `sessionDurationChoice` and refuses the plan itself.
+    var effectiveSessionMinutes: Int {
+        sessionDurationChoice.minutes ?? intensity.sessionMinutes
     }
 
     /// Blocks in weekday-then-time order, with any block whose geometry a day cannot hold DROPPED.
@@ -277,13 +325,17 @@ struct StudyPlanInput: Equatable, Sendable, Codable {
         self.blocks = Self.canonicalBlocks(
             try container.decodeIfPresent([StudyBlock].self, forKey: .blocks) ?? []
         )
+        // Absent ⇒ `nil` ⇒ `.intensity`, which is exactly what a pre-G04 plan means. An explicit but
+        // unacceptable value is PRESERVED so `sessionDurationChoice` can report it, rather than being
+        // silently replaced by the intensity (corrected 2 Dec 2026).
+        self.sessionMinutes = try container.decodeIfPresent(Int.self, forKey: .sessionMinutes)
     }
 
     /// Declared rather than left to the compiler so the wire format is readable in one place
     /// here; a missing property would fail the build rather than fail silently at runtime.
     private enum CodingKeys: String, CodingKey {
         case subjects, weeklyHours, deadline, examDates, intensity, blockedDays, timeBlocks
-        case partStartHour, partHours, blocks
+        case partStartHour, partHours, blocks, sessionMinutes
     }
 }
 
