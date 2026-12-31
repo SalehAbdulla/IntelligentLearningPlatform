@@ -162,7 +162,6 @@ struct RootView: View {
         .animation(Motion.respecting(Motion.quick, reduceMotion: reduceMotion), value: branch)
         .environment(container)
         .environment(\.locale, Locale(identifier: "en"))
-        .preferredColorScheme(.dark)
         .tint(ColorTokens.primary)
     }
 
