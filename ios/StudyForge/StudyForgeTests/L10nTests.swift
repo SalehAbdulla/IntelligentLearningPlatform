@@ -117,6 +117,8 @@ struct L10nTests {
             "reward",
             // F13 — the wallet ledger's reasons.
             "wallet",
+            // Appearance (Settings › Appearance) — the light/dark/system switch.
+            "appearance",
         ]
 
         for key in L10n.allCases {
