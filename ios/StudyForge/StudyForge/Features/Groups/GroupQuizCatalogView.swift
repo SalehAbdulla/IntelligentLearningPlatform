@@ -67,7 +67,7 @@ struct GroupQuizCatalogView: View {
                 switch sheet {
                 case .upgrade:
                     if let container {
-                        PaywallView(container: container)
+                        upgradeSheet(container: container)
                     } else {
                         planUnavailableState
                     }
@@ -81,6 +81,25 @@ struct GroupQuizCatalogView: View {
                     )
                 }
             }
+        }
+    }
+
+    /// The paywall, in a navigation stack of its own, with a way out.
+    ///
+    /// WHY THE STACK IS NOT OPTIONAL: `PaywallView` has no stack of its own — it is written to be
+    /// pushed, and its `navigationDestination` for the order summary only fires when a stack above it
+    /// exists. Presented bare in a sheet, "Continue with Plus" set a binding and pushed NOTHING, so
+    /// checkout could not be reached from here at all. The sheet's content is a new presentation
+    /// root, so it needs its own stack; and a modal with no stack has no back button either, which is
+    /// why the Close button is added here rather than assumed from a parent.
+    private func upgradeSheet(container: AppContainer) -> some View {
+        NavigationStack {
+            PaywallView(container: container)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button(L10n.commonClose.string) { activeSheet = nil }
+                    }
+                }
         }
     }
 
