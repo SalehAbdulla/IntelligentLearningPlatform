@@ -24,20 +24,28 @@ struct ManageSubscriptionView: View {
 
     init(
         container: AppContainer,
-        planUsage: any PlanUsageProviding = SamplePlanUsageProvider()
+        /// Overridable so a test or a preview can supply its own counters. The DEFAULT is the real
+        /// one — the screen used to default to `SamplePlanUsageProvider` and print invented numbers
+        /// under a "Sample" badge, which is what this replaces.
+        planUsage: (any PlanUsageProviding)? = nil
     ) {
         self.container = container
+        let uid = container.session?.id ?? ""
         _viewModel = State(initialValue: ManageSubscriptionViewModel(
-            uid: container.session?.id ?? "",
+            uid: uid,
             store: container.subscriptions,
             wallet: container.wallet,
             // The same providers the stars screen and the checkout read, so the balance and the
             // coupon named here are the ones those screens show — one source, three entry points.
             rewardItems: container.rewardItems,
             rewardCoupons: container.rewardCoupons,
-            // The used-of-limit counters. Sample today, and labelled as such on the screen; a real
-            // counter replaces this one argument and nothing else.
-            planUsage: planUsage,
+            // The real counters: the private groups this student owns (the same `isHost` rule the
+            // group list counts with) and the competitions they have started this month, from the
+            // store the competition screen's own cap is enforced by.
+            planUsage: planUsage ?? StoredPlanUsageProvider(
+                groups: container.groups,
+                meName: container.session?.displayName ?? ""
+            ),
             // The governor's own counter, read through the object that enforces it — the same rule
             // the AI panel follows, so the credit and the ceiling cannot disagree.
             aiUsage: {
@@ -55,62 +63,16 @@ struct ManageSubscriptionView: View {
                 }
 
                 planPanel
-                entitlementPanel
+                sectionGrid
 
-                // A saved card belongs to one account (every store method is uid-scoped), so this
-                // row exists only for a signed-in session: there is no "empty uid" card list to
-                // show, and this screen must never read or write one.
-                if let session = container.session {
-                    VStack(alignment: .leading, spacing: Spacing.s3) {
-                        NavigationLink {
-                            SavedCardsView(uid: session.id, store: container.savedCards)
-                        } label: {
-                            // The saved-cards screen's own key, reused so the row and the screen
-                            // cannot disagree about what the place is called.
-                            rowLabel(L10n.savedCardsTitle.string)
-                        }
-
-                        // The stars this account has earned, and the simulated coupons they issued.
-                        // Beside the cards rather than under the receipts for the same reason: both
-                        // are things the account HOLDS, not payments it has made.
-                        NavigationLink {
-                            RewardCouponsView(
-                                uid: session.id,
-                                items: container.rewardItems,
-                                store: container.rewardCoupons
-                            )
-                        } label: {
-                            rowLabel(L10n.rewardTitle.string)
-                        }
-                    }
+                // The one upgrade that exists, when the account can take it.
+                if viewModel.canUpgradeToPro {
+                    upgradeToPro
                 }
 
-                // What the student is agreeing to, readable from here and from the checkout. Placed
-                // between the plan and the money because it explains both.
-                NavigationLink {
-                    SubscriptionTermsView(
-                        plan: viewModel.termsPlan,
-                        term: viewModel.termsTerm,
-                        origin: .plan
-                    )
-                } label: {
-                    rowLabel(L10n.subscriptionTermsLink.string)
-                }
-
-                // The credit an account holds is worth showing on a free plan too: cancelling now
-                // leaves a balance behind, and hiding it would look like the money had gone.
-                walletPanel
-
-                if viewModel.isPremium {
-                    methodsPanel
-
-                    if viewModel.canUpgradeToPro {
-                        upgradeToPro
-                    }
-
-                    historyPanel
-                    cancelSection
-                }
+                // Last, and alone: leaving is the one action here that is not a way IN to something,
+                // so it sits at the bottom where no thumb lands by accident.
+                cancelSection
             }
             .padding(Layout.screenMargin)
             .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
@@ -143,6 +105,143 @@ struct ManageSubscriptionView: View {
             // The end date and the amount "Cancel now" returns, before the student commits.
             Text("\(viewModel.cancelConfirmBody)\n\(viewModel.cancelNowCreditNote)")
         }
+    }
+
+    // MARK: The section grid
+
+    /// The six places this account's plan has something to show, as one 2-column grid.
+    ///
+    /// WHY A GRID AND NOT A COLUMN OF PANELS
+    /// ------------------------------------
+    /// Every panel used to be stacked on this screen, so the answer to "how much credit do I have?"
+    /// sat four scrolls under the plan card and the billing history sat under that. The grid makes
+    /// each answer a destination, keeps the plan card as the only thing always on screen, and gives
+    /// the eleven-row entitlement table room to be read on a screen of its own.
+    ///
+    /// Every destination REUSES the panel that used to be inline, bound to the same view model, so
+    /// the move cannot change a single number or sentence.
+    private var sectionGrid: some View {
+        LazyVGrid(
+            columns: [
+                GridItem(.flexible(), spacing: Spacing.s3),
+                GridItem(.flexible(), spacing: Spacing.s3),
+            ],
+            spacing: Spacing.s3
+        ) {
+            ForEach(ManageSection.allCases) { section in
+                NavigationLink {
+                    destination(for: section)
+                } label: {
+                    sectionTile(section)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    /// One grid button: glyph over label — the shape the Home screen's quick actions already use, so
+    /// this screen adds no new control to the app.
+    ///
+    /// The whole tile is the 44 pt target and ONE element, reading "Plan features" rather than a
+    /// glyph stop followed by a label stop.
+    private func sectionTile(_ section: ManageSection) -> some View {
+        VStack(spacing: Spacing.s2) {
+            Image(systemName: section.systemImage)
+                .font(.sfTitleM)
+                .foregroundStyle(ColorTokens.primary)
+                .accessibilityHidden(true)
+
+            Text(section.title)
+                .font(.sfBodyEmph)
+                .foregroundStyle(ColorTokens.textPrimary)
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(Spacing.s3)
+        .frame(minHeight: Layout.minTouchTarget)
+        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+    }
+
+    /// What each grid button opens.
+    ///
+    /// Three of the six already have a screen of their own (cards, stars, terms) and are pushed
+    /// directly. The other three were inline panels here and are wrapped in `sectionScreen`, which
+    /// supplies the scroll view, margin and title a destination needs — nothing about their content
+    /// changes.
+    @ViewBuilder
+    private func destination(for section: ManageSection) -> some View {
+        switch section {
+        case .features:
+            sectionScreen(section) { entitlementPanel }
+
+        case .wallet:
+            sectionScreen(section) { walletPanel }
+
+        case .cards:
+            // The methods that appear in this account's history, then the saved-card manager. Both
+            // are "cards", so they share one destination rather than adding a seventh button the
+            // design does not have.
+            sectionScreen(section) {
+                methodsPanel
+
+                if let session = container.session {
+                    NavigationLink {
+                        SavedCardsView(uid: session.id, store: container.savedCards)
+                    } label: {
+                        // The saved-cards screen's own key, reused so the row and the screen it
+                        // opens cannot disagree about what the place is called.
+                        rowLabel(L10n.savedCardsTitle.string)
+                    }
+                }
+            }
+
+        case .history:
+            sectionScreen(section) { historyPanel }
+
+        case .stars:
+            if let session = container.session {
+                RewardCouponsView(
+                    uid: session.id,
+                    items: container.rewardItems,
+                    store: container.rewardCoupons
+                )
+            } else {
+                // A card belongs to one account: with no session there is nothing to show, and this
+                // screen must never read or write an empty uid's list.
+                sectionScreen(section) { EmptyView() }
+            }
+
+        case .terms:
+            SubscriptionTermsView(
+                plan: viewModel.termsPlan,
+                term: viewModel.termsTerm,
+                origin: .plan
+            )
+        }
+    }
+
+    /// A panel promoted to a screen: the same content, plus the scroll view, margin and title a
+    /// destination needs. The caller passes the panel itself, so nothing inside it is copied.
+    private func sectionScreen<Content: View>(
+        _ section: ManageSection,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: Spacing.s6) {
+                content()
+            }
+            .padding(Layout.screenMargin)
+            .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
+            .frame(maxWidth: .infinity)
+        }
+        .background(ColorTokens.surface)
+        .navigationTitle(section.title)
+        .navigationBarTitleDisplayMode(.inline)
     }
 
     // MARK: Rows
@@ -187,8 +286,6 @@ struct ManageSubscriptionView: View {
                 .foregroundStyle(ColorTokens.textSecondary)
                 .monospacedDigit()
 
-            // The two counters beside it, from the same entitlement table — and badged "Sample"
-            // while the used numbers come from `PlanUsageProviding`'s sample.
             usageCounters
 
             // The star balance, and either the coupon it has earned or what is left of the next one.
@@ -282,34 +379,23 @@ struct ManageSubscriptionView: View {
 
     // MARK: Usage counters (F13)
 
-    /// "Private groups: 1 of 3" and "Competitions this month: 4 of 10", with one "Sample" badge for
-    /// the pair while the used numbers are sample data.
+    /// One panel: the private-group and competition counts, from the real counters.
     ///
-    /// One badge rather than one per row: the two numbers come from the same provider, so repeating
-    /// the word twice would read as two separate caveats. The competitions row is absent on Free,
-    /// where the feature is locked rather than unused.
+    /// The "Sample" badge is gone — these are counted from the group store and the competition usage
+    /// store, so there is nothing left to caveat. The competitions row is still absent on Free, where
+    /// the feature is LOCKED rather than unused.
     @ViewBuilder
     private var usageCounters: some View {
-        HStack(spacing: Spacing.s2) {
-            Text(viewModel.privateGroupsLine)
-                .font(.sfFootnote)
-                .foregroundStyle(ColorTokens.textSecondary)
-                .monospacedDigit()
-
-            if let sample = viewModel.usageSampleLabel {
-                SFBadge(title: sample, systemImage: "flask", tint: ColorTokens.warningText)
-            }
-        }
-        .accessibilityElement(children: .combine)
+        Text(viewModel.privateGroupsLine)
+            .font(.sfFootnote)
+            .foregroundStyle(ColorTokens.textSecondary)
+            .monospacedDigit()
 
         if let competitions = viewModel.competitionsLine {
             Text(competitions)
                 .font(.sfFootnote)
                 .foregroundStyle(ColorTokens.textSecondary)
                 .monospacedDigit()
-                .accessibilityLabel(
-                    viewModel.usageSampleLabel.map { "\(competitions), \($0)" } ?? competitions
-                )
         }
     }
 
@@ -518,6 +604,51 @@ struct ManageSubscriptionView: View {
                 .frame(minHeight: Layout.minTouchTarget, alignment: .leading)
                 .disabled(viewModel.isCancelling)
             }
+        }
+    }
+}
+
+// MARK: - The six sections
+
+/// The six destinations the subscription screen's grid offers, in reading order.
+///
+/// A `CaseIterable` enum rather than six hard-coded tiles: the grid, the tile's glyph and its label
+/// then come from ONE list, so a section cannot appear in the grid with another section's icon, and
+/// adding a seventh is one case rather than three edits.
+///
+/// The labels are the catalogue's BUTTON keys, not the panels' headings: "Wallet" leads to the
+/// "Wallet" panel, while "Billing history" leads to the panel headed "Billing history". They are
+/// separate keys on purpose — a button names a place, a heading states a subject.
+private enum ManageSection: String, CaseIterable, Identifiable {
+    case features
+    case wallet
+    case cards
+    case history
+    case stars
+    case terms
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .features: L10n.subscriptionGridFeatures.string
+        case .wallet:   L10n.subscriptionGridWallet.string
+        case .cards:    L10n.subscriptionGridCards.string
+        case .history:  L10n.subscriptionGridHistory.string
+        case .stars:    L10n.subscriptionGridStars.string
+        case .terms:    L10n.subscriptionGridTerms.string
+        }
+    }
+
+    /// Decorative only: every tile is announced by its label, and the glyph is hidden from VoiceOver.
+    var systemImage: String {
+        switch self {
+        case .features: "list.bullet.rectangle"
+        case .wallet:   "banknote"
+        case .cards:    "creditcard"
+        case .history:  "clock.arrow.circlepath"
+        case .stars:    "star.fill"
+        case .terms:    "doc.text"
         }
     }
 }
