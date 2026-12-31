@@ -53,6 +53,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { initializeApp, cert } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
+import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 
 // ── the four accounts docs/08 demo3 asks for ───────────────────────────────────
 //
@@ -188,6 +189,7 @@ const { credential, projectId } = loadCredential();
 initializeApp({ credential, projectId });
 
 const auth = getAuth();
+const db = getFirestore();
 const results = [];
 
 for (const account of ACCOUNTS) {
@@ -221,7 +223,38 @@ for (const account of ACCOUNTS) {
   }
 
   await auth.setCustomUserClaims(user.uid, account.claims);
-  results.push({ ...account, uid: user.uid, created });
+
+  // The `users/{uid}` document — the account record K02's admin directory lists, and what the
+  // tutor's classmate picker searches. Sign-up writes this for a self-registered student; a
+  // seeded account never signs up, so without this line the platform has accounts in Auth and
+  // NO documents in `users`, and the admin's Users screen says "no accounts".
+  const profileCreated = await ensureUserDocument(user, account);
+
+  results.push({ ...account, uid: user.uid, created, profileCreated });
+}
+
+/// Creates the account's `users/{uid}` record when it is absent, and leaves it alone when it
+/// exists — a re-run must never revert a profile the account has edited since (its major, its
+/// own display name). `role` and `plan` come from the CLAIMS this script just wrote, because
+/// those are the authority; the document is the display copy.
+async function ensureUserDocument(user, account) {
+  const reference = db.collection('users').doc(user.uid);
+  const snapshot = await reference.get();
+  if (snapshot.exists) return false;
+
+  const name = (account.displayName ?? '').trim();
+  const parts = name.split(/\s+/).filter(Boolean);
+
+  await reference.set({
+    displayName: name,
+    firstName: parts[0] ?? '',
+    lastName: parts.slice(1).join(' '),
+    email: (account.email ?? '').toLowerCase(),
+    role: account.claims.role,
+    plan: account.claims.plan,
+    createdAt: FieldValue.serverTimestamp(),
+  });
+  return true;
 }
 
 // ── report ────────────────────────────────────────────────────────────────────

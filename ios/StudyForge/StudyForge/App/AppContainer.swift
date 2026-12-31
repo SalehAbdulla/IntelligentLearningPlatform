@@ -1154,7 +1154,11 @@ extension AppContainer {
             return InMemoryAdminDirectoryStore(seededWith: seed.users)
         }
         #endif
-        return FileAdminDirectoryStore()
+        // F12 on top of F13: the platform directory IS `users/{uid}` (docs/05 §2.1). The file and
+        // in-memory stores remain the seam for the seed hatch, previews and tests; the real build
+        // reads the collection an admin is allowed to read, so K02 lists the accounts that exist
+        // instead of "no accounts" and K01/K09's counts are derived from the same rows.
+        return FirestoreAdminDirectoryStore()
     }
 
     static func seededAdminModeration() -> any ModerationStore {
