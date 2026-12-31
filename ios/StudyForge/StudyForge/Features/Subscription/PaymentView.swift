@@ -110,7 +110,9 @@ struct PaymentView: View {
                     }
                 }
 
-                if viewModel.method.isRedirect {
+                // The redirect note belongs to BenefitPay and KNET, so it appears only once a method
+                // that redirects has been chosen. Nothing selected means nothing to explain yet.
+                if viewModel.method?.isRedirect == true {
                     Text(viewModel.redirectNote)
                         .font(.sfFootnote)
                         .foregroundStyle(ColorTokens.textSecondary)
@@ -135,9 +137,11 @@ struct PaymentView: View {
                 action: pay
             )
 
-            // Why Pay is disabled, said once. It appears only after the card read has finished and
-            // found nothing, so it never flashes while the screen is still loading.
-            if let hint = viewModel.cardRequiredHint {
+            // Why Pay is disabled, said once. The method hint comes first — nothing can be paid before
+            // a method is chosen — and the card hint only applies once Card is the choice. Both are
+            // `nil` when there is nothing to fix, so neither flashes while the screen is loading; the
+            // card hint additionally waits for the card read, so it never appears prematurely.
+            if let hint = viewModel.chooseMethodHint ?? viewModel.cardRequiredHint {
                 Text(hint)
                     .font(.sfFootnote)
                     .foregroundStyle(ColorTokens.textSecondary)
