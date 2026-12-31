@@ -79,7 +79,7 @@ struct ModerationQueueView: View {
                 list
             }
         }
-        .background(ColorTokens.surface)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top).background { ColorTokens.surface.ignoresSafeArea() }
         .navigationTitle(viewModel.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -325,7 +325,7 @@ struct ModerationReportDetailSheet: View {
                 .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
                 .frame(maxWidth: .infinity)
             }
-            .background(ColorTokens.surface)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top).background { ColorTokens.surface.ignoresSafeArea() }
             .navigationTitle(viewModel.detailTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
