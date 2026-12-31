@@ -18,7 +18,10 @@ actor CloudBackup {
     static let files = [
         "materials.json", "folders.json", "groups.json", "coach.json",
         "notifications.json", "notification-prefs.json", "calendar-items.json",
-        "subscriptions.json", "wallet.json", "saved-cards.json", "reward-coupons.json"
+        "subscriptions.json", "wallet.json", "saved-cards.json", "reward-coupons.json",
+        "ai-config.json", "audit-log.json", "broadcasts.json", "directory.json",
+        "recovery-cases.json", "reward-ratings.json", "security-events.json",
+        "system-errors.json", "taxonomy.json", "tutor-requests.json"
     ]
 
     private static let ownerKey = "cloudBackup.ownerUid"
