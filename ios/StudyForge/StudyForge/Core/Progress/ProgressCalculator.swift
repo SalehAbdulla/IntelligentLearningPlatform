@@ -31,6 +31,16 @@ struct ProgressInput: Sendable {
     /// The student's weekly goal in hours, from B03. `nil` when unanswered.
     var weeklyGoalHours: Int?
 
+    /// Which sources actually loaded in full.
+    ///
+    /// DEFAULTS TO `.complete` ON PURPOSE — and the caller must therefore never leave it at the
+    /// default after a *failed* read. `ProgressDashboardViewModel` reads each source separately and
+    /// passes the failures it collected, so this field is the record of a PARTIAL load: the snapshot
+    /// is still built from the sources that did load, and `dataQuality(for:)` is what says which of
+    /// its figures may be shown. Silently assuming healthy is the bug this field exists to stop;
+    /// the honest way to keep the default is to have genuinely loaded everything.
+    var sourceHealth: ProgressSourceHealth
+
     var now: Date
 
     init(
@@ -40,6 +50,7 @@ struct ProgressInput: Sendable {
         plan: StudyPlan? = nil,
         pastPlans: [StudyPlan] = [],
         weeklyGoalHours: Int? = nil,
+        sourceHealth: ProgressSourceHealth = .complete,
         now: Date
     ) {
         self.materials = materials
@@ -48,6 +59,7 @@ struct ProgressInput: Sendable {
         self.plan = plan
         self.pastPlans = pastPlans
         self.weeklyGoalHours = weeklyGoalHours
+        self.sourceHealth = sourceHealth
         self.now = now
     }
 }
@@ -101,6 +113,14 @@ enum ProgressCalculator {
             cardLapses: cardStats.lapses,
             planCompletion: planCompletion(input.plan, now: input.now)
         )
+    }
+
+    /// What the dashboard may state about this input.
+    ///
+    /// The ONE place the source-health contract is turned into a decision, so a screen cannot invent
+    /// its own interpretation. It changes no figure by itself — it says which figures are honest.
+    static func dataQuality(for input: ProgressInput) -> ProgressDataQuality {
+        ProgressDataQuality(health: input.sourceHealth)
     }
 
     // MARK: - Activity
