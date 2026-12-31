@@ -96,7 +96,15 @@ enum StudyPlanner {
     /// Builds a week of sessions for `input`, anchored at `now`.
     ///
     /// Deterministic: the same `input` and `now` always yield the same sessions.
-    static func schedule(_ input: StudyPlanInput, now: Date) -> [StudySession] {
+    ///
+    /// `calendar` defaults to `.current`, so every existing caller schedules exactly as before. A
+    /// caller that pins a calendar (the re-plan preview, which must agree with the week it is
+    /// comparing against) gets the same day boundaries the rest of its arithmetic uses.
+    static func schedule(
+        _ input: StudyPlanInput,
+        now: Date,
+        calendar: Calendar = .current
+    ) -> [StudySession] {
         guard !input.subjects.isEmpty, input.weeklyHours > 0 else { return [] }
 
         let sessionMinutes = input.intensity.sessionMinutes
@@ -104,10 +112,10 @@ enum StudyPlanner {
 
         // The plan runs until the deadline, or a week when there is none.
         let end = input.deadline ?? now.addingTimeInterval(7 * 86_400)
-        let daySpan = Calendar.current.dateComponents([.day], from: now, to: end).day ?? 7
+        let daySpan = calendar.dateComponents([.day], from: now, to: end).day ?? 7
         let days = max(1, daySpan)
 
-        let baseDay = Calendar.current.startOfDay(for: now)
+        let baseDay = calendar.startOfDay(for: now)
         let subjectCount = input.subjects.count
         let subjectHorizons = horizons(for: input, days: days, baseDay: baseDay)
 
@@ -249,9 +257,9 @@ enum StudyPlanner {
             // Foundation: that call returns `nil` for a minute past 59 on swift-corelibs (so the
             // `?? now` fallback used to fire on any slot after the first), while adding the
             // offset is the same instant on Darwin, where it normalises.
-            let dayStart = Calendar.current
+            let dayStart = calendar
                 .date(byAdding: .day, value: day, to: baseDay)
-                .flatMap { Calendar.current.date(bySettingHour: startHour, minute: 0, second: 0, of: $0) }
+                .flatMap { calendar.date(bySettingHour: startHour, minute: 0, second: 0, of: $0) }
             var date = dayStart?.addingTimeInterval(
                 TimeInterval(slot * slotMinutes(sessionMinutes) * 60)
             ) ?? now
@@ -262,8 +270,8 @@ enum StudyPlanner {
             // the allowed day it was computed for. Guarded on `blocked`, so a plan with no
             // restrictions never enters it.
             if !blocked.isEmpty {
-                let intendedDay = Calendar.current.date(byAdding: .day, value: day, to: baseDay)
-                let sessionDay = Calendar.current.startOfDay(for: date)
+                let intendedDay = calendar.date(byAdding: .day, value: day, to: baseDay)
+                let sessionDay = calendar.startOfDay(for: date)
                 if let intendedDay, sessionDay != intendedDay {
                     date = intendedDay.addingTimeInterval(date.timeIntervalSince(sessionDay))
                 }
@@ -275,7 +283,7 @@ enum StudyPlanner {
             // is the same second line of defence as the block clamp above. `lastDay` is nil for a
             // subject with no exam, so an ordinary plan never enters this branch at all.
             if let lastDay = horizon.lastDay {
-                let sessionDay = Calendar.current.startOfDay(for: date)
+                let sessionDay = calendar.startOfDay(for: date)
                 if sessionDay > lastDay {
                     date = lastDay.addingTimeInterval(date.timeIntervalSince(sessionDay))
                 }
@@ -451,6 +459,48 @@ enum StudyPlanner {
             requestedMinutes: requestedMinutes,
             schedulableMinutes: schedulableSessions * sessionMinutes
         )
+    }
+
+    /// The dates a subject may still be scheduled on, from `now` to its horizon.
+    ///
+    /// The additive `AddStudyTime` path (F06 G09) has to place NEW sessions around the ones already
+    /// in the plan, and the one thing it must not do is re-derive the rules the scheduler already
+    /// applies: which weekdays are blocked, and how far an exam shrinks a subject's window. This is
+    /// the same arithmetic `schedule` uses, exposed as the list of days it would consider.
+    ///
+    /// - Returns: the permitted days, ascending, or `[]` when the plan asks for nothing or every
+    ///   weekday is blocked.
+    static func availableDays(
+        for subject: String,
+        in input: StudyPlanInput,
+        now: Date,
+        calendar: Calendar = .current
+    ) -> [Date] {
+        guard !input.subjects.isEmpty, input.weeklyHours > 0 else { return [] }
+
+        let end = input.deadline ?? now.addingTimeInterval(7 * 86_400)
+        let daySpan = calendar.dateComponents([.day], from: now, to: end).day ?? 7
+        let days = max(1, daySpan)
+        let baseDay = calendar.startOfDay(for: now)
+        let blocked = Set(input.blockedDays)
+
+        if (1...7).allSatisfy({ blocked.contains($0) }) { return [] }
+
+        let horizon = horizons(for: input, days: days, baseDay: baseDay)[subject]
+            ?? Horizon(span: days, lastDay: nil)
+        let offsets = allowedDayOffsets(
+            span: horizon.span, blocked: blocked, baseDay: baseDay, calendar: calendar
+        )
+
+        return offsets.compactMap { offset -> Date? in
+            guard let day = calendar.date(byAdding: .day, value: offset, to: baseDay) else {
+                return nil
+            }
+            // The exam clamp, applied to the DATE rather than to an offset index — the same rule the
+            // scheduling loops apply with `if let lastDay, day > lastDay { continue }`.
+            if let lastDay = horizon.lastDay, day > lastDay { return nil }
+            return day
+        }
     }
 
     // MARK: Exam horizons
