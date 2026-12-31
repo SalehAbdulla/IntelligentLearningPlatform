@@ -767,7 +767,9 @@ extension AppContainer {
             studyActivity: sharedActivity,
             folders: FileFolderStore(),
             bookmarks: BookmarkDebugSeed.store() ?? FirestoreBookmarkStore(auth: auth),
-            groups: FileGroupStore(),
+            groups: source == .skippedForTests
+                ? FileGroupStore()
+                : MirroredGroupStore(local: FileGroupStore(), auth: auth),
             notifications: sharedNotificationStore,
             notificationAuthorizer: sharedNotificationAuthorizer,
             notificationScheduler: SystemNotificationScheduler(),
