@@ -2035,6 +2035,7 @@ struct GroupCreateAppearanceTests {
         let store = InMemoryGroupStore()
         let viewModel = GroupListViewModel(store: store)
         viewModel.name = "Database revision"
+        viewModel.subject = "Databases"
 
         await viewModel.create(ownerName: "Sara Ali", iconName: "atom", colorName: "teal")
 
@@ -2049,6 +2050,7 @@ struct GroupCreateAppearanceTests {
         let store = InMemoryGroupStore()
         let viewModel = GroupListViewModel(store: store)
         viewModel.name = "Database revision"
+        viewModel.subject = "Databases"
 
         // The DEFAULTED call — the shape every caller and test used before the pickers existed, which
         // must keep creating exactly the group it always did.
