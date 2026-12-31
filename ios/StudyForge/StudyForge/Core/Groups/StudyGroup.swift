@@ -287,8 +287,9 @@ struct StudyGroup: Identifiable, Equatable, Sendable, Codable {
 
     /// What the group is for: a public subject space or a student's private revision space.
     ///
-    /// Defaulted to `publicSubject` because every group stored before this field existed WAS a
-    /// subject space, and that is also what a tutor's course creates.
+    /// The INIT default is `publicSubject`, because that is what a tutor's course creates. It is not
+    /// what an old group decodes as: a group stored before this field existed reads as
+    /// `privateRevision` — see `init(from:)`.
     var kind: GroupKind
 
     var members: [GroupMember]
@@ -737,8 +738,11 @@ extension StudyGroup {
     ///
     /// `kind` arrived with the public/private split. A group saved before it has no key at all, and a
     /// strict decoder would refuse the file — taking every group, its chat and its board with it. So
-    /// the absent key reads as `publicSubject`, which is what those groups were. Every field that has
-    /// always existed stays required, because a missing one of those is real corruption.
+    /// the absent key reads as `privateRevision`: nobody recorded that the group was a subject space,
+    /// and a private space is the reading that claims nothing — it is offered no competitions, so an
+    /// old group cannot appear to have Quizzes it never had. The INIT default stays `publicSubject`,
+    /// because that is what a tutor's course creates. Every field that has always existed stays
+    /// required, because a missing one of those is real corruption.
     init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         self.init(
@@ -747,7 +751,7 @@ extension StudyGroup {
             coverSeed: try container.decodeIfPresent(Int.self, forKey: .coverSeed),
             inviteCode: try container.decode(String.self, forKey: .inviteCode),
             subject: try container.decodeIfPresent(String.self, forKey: .subject),
-            kind: try container.decodeIfPresent(GroupKind.self, forKey: .kind) ?? .publicSubject,
+            kind: try container.decodeIfPresent(GroupKind.self, forKey: .kind) ?? .privateRevision,
             members: try container.decodeIfPresent([GroupMember].self, forKey: .members) ?? [],
             messages: try container.decodeIfPresent([GroupMessage].self, forKey: .messages) ?? [],
             resources: try container.decodeIfPresent([GroupResource].self, forKey: .resources) ?? [],
