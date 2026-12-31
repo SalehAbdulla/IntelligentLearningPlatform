@@ -785,13 +785,19 @@ enum L10n: String, CaseIterable, Sendable {
     case progressForgottenCount     = "progress.forgottenCount"
     /// "%1$d correct · %2$d wrong" — one quiz topic's split.
     case progressTopicCorrectWrong  = "progress.topicCorrectWrong"
-    /// The two per-artefact breakdowns inside "Your contributions".
+    /// The two per-artefact breakdowns inside "My work".
     case progressQuizTopics        = "progress.quizTopics"
+    /// What the quiz-topics list says when the student has sat no quiz at all. Its own sentence
+    /// rather than the panel's generic empty line: the heading names quizzes, so the note must too.
+    case progressQuizTopicsEmpty   = "progress.quizTopicsEmpty"
     case progressDeckForgotten     = "progress.deckForgotten"
     case progressHoursValue     = "progress.hoursValue"
     case progressWeeklyHeading  = "progress.weeklyHeading"
     case progressGoalHeading    = "progress.goalHeading"
+    /// "45m of 5 hours". The count form; a goal of exactly ONE hour needs the singular, which English
+    /// `%d hours` cannot say, and lands on `progressGoalCaptionOne` instead.
     case progressGoalCaption    = "progress.goalCaption"
+    case progressGoalCaptionOne = "progress.goalCaptionOne"
     /// The encouraging line under the goal caption. The student set this goal, so the app only says
     /// where they are against it — a week with nothing studied yet gets "you set the pace" rather
     /// than a scolding. `%@` in `progress` is the PRE-FORMATTED time left ("4h 15m"), never an `Int`.
@@ -830,8 +836,6 @@ enum L10n: String, CaseIterable, Sendable {
     case progressDurationHours        = "progress.durationHours"
     case progressDurationMinutes      = "progress.durationMinutes"
     case progressDurationHoursMinutes = "progress.durationHoursMinutes"
-    /// The stand-in a Study tools row shows when F07 holds no data for it at all.
-    case progressNotTracked           = "progress.notTracked"
 
     // The plan card: the ring, its four status counts, the adherence note and the no-plan state.
     case progressPlanDoneRing   = "progress.planDoneRing"
@@ -848,9 +852,11 @@ enum L10n: String, CaseIterable, Sendable {
     // The subject row's four-count split: the same four buckets as the plan ring, per subject.
     case progressSubjectBreakdown = "progress.subjectBreakdown"
 
-    // The Study tools section: the two section names, the quiz tiles and the four tool rows.
-    case progressTabPlan            = "progress.tabPlan"
+    // The Study tools section: its name, the quiz tiles and the two tool rows.
     case progressTabStudyTools      = "progress.tabStudyTools"
+    /// The one sentence the quiz card shows when the student has taken no quiz at all, in place of
+    /// three tiles reading "Not available".
+    case progressNoQuizzes          = "progress.noQuizzes"
     case progressStudyTaken         = "progress.studyTaken"
     case progressStudyAccuracy      = "progress.studyAccuracy"
     // The quiz best / last-3 scores, and the spaced-repetition schedule under the due count.
@@ -859,8 +865,32 @@ enum L10n: String, CaseIterable, Sendable {
     case progressSpacedBreakdown    = "progress.spacedBreakdown"
     case progressToolFlashcards     = "progress.toolFlashcards"
     case progressToolSpacedRepetition = "progress.toolSpacedRepetition"
+
+    // The four rows below them. Each is a real count from a store, so none of them needs a
+    // "not tracked" state; a zero says "None yet" instead of printing a 0 beside a label, which
+    // would read as a poor result rather than as an empty history.
     case progressToolActiveRecall   = "progress.toolActiveRecall"
-    case progressToolSummaries      = "progress.toolSummaries"
+    case progressToolAISummaries    = "progress.toolAISummaries"
+    case progressToolCompanion      = "progress.toolCompanion"
+    case progressToolMaterials      = "progress.toolMaterials"
+    /// What a row shows when its count is zero, in the same voice as "No quizzes yet".
+    case progressToolNoneYet        = "progress.toolNoneYet"
+    // The figures themselves.
+    case progressRecallValue        = "progress.recallValue"
+    case progressRecallForgotten    = "progress.recallForgotten"
+    case progressRecallNeverForgotten = "progress.recallNeverForgotten"
+    case progressSummariesSavedValue = "progress.summariesSavedValue"
+    case progressCompanionAskedValue = "progress.companionAskedValue"
+    case progressMaterialsValue      = "progress.materialsValue"
+
+    // MARK: F07 The dashboard's six section buttons
+    // The dashboard keeps the plan card, the three stats and the weekly goal, and sends everything
+    // else to a screen of its own. These are the button labels; each screen reuses the section it
+    // names, so the label and the screen's title are the same word on purpose.
+    case progressGridActivity       = "progress.grid.activity"
+    case progressGridSubjects       = "progress.grid.subjects"
+    case progressGridMyWork         = "progress.grid.myWork"
+    case progressGridStars          = "progress.grid.stars"
 
     // MARK: F07 Achievements (G12)
     // The badge grid: its title, its empty state, and the caveat that a streak badge can lock again.
@@ -877,6 +907,10 @@ enum L10n: String, CaseIterable, Sendable {
     // A badge card's status, in WORDS as well as in colour and in glyph — status is never colour alone.
     case achievementsEarned         = "progress.achievements.earned"
     case achievementsLocked         = "progress.achievements.locked"
+    /// What an unmeasurable badge says instead of a bare "Not available". The only badges with no
+    /// measurement are the topic-mastery pair, which read answered quiz questions — so the sentence
+    /// names the one act that would measure them rather than stating a fault.
+    case achievementsTakeQuizFirst  = "progress.achievements.takeQuizFirst"
     case achievementsProgressValue  = "progress.achievements.progressValue"
 
     // The six approved badges, in catalogue order. `Achievement` stores these as typed keys, so a
@@ -915,6 +949,9 @@ enum L10n: String, CaseIterable, Sendable {
     case progressExportIncludeQuizzes = "progress.export.includeQuizzes"
     case progressExportIncludeCards = "progress.export.includeCards"
     case progressExportShare        = "progress.export.share"
+    /// The disclosure that opens the preview's remaining rows. The REPORT is always complete — this
+    /// hides rows on the SCREEN only, so the four headline figures are readable at a glance.
+    case progressExportShowAllDetails = "progress.export.showAllDetails"
 
     // The subject-details screen's two date rows.
     case progressSubjectNextSession = "progress.subjectNextSession"
@@ -925,7 +962,7 @@ enum L10n: String, CaseIterable, Sendable {
     case progressSubjectTimeStudied = "progress.subjectTimeStudied"
     case progressSubjectAdherenceNote = "progress.subjectAdherenceNote"
 
-    // The two rows at the foot of the Plan tab that open the screens above.
+    // The badge grid's button in the dashboard's section grid, and the "Export report" row beneath it.
     case progressOpenAchievements   = "progress.openAchievements"
     case progressOpenExport         = "progress.openExport"
 
@@ -1317,8 +1354,12 @@ enum L10n: String, CaseIterable, Sendable {
     /// The footnote under L02's table, which explains the price row it omits and owns the
     /// asterisk that `subscription.unlimitedMarked` carries.
     case subscriptionCompareNote      = "subscription.compareNote"
-    /// L02's two status chips: what is checked today, and what is still to come.
-    case subscriptionChipAILimitOnly  = "subscription.chipAILimitOnly"
+    /// L02's two status chips: which limit the app does NOT enforce yet, and what is still to come.
+    ///
+    /// The first chip used to claim that only the AI limit is checked, which stopped being true the
+    /// moment the group and member caps were enforced from `PlanEntitlement`. It now names the one
+    /// limit that genuinely is not: the saved-materials cap.
+    case subscriptionChipMaterialsPending = "subscription.chipMaterialsPending"
     case subscriptionChipMembersProposed = "subscription.chipMembersProposed"
     /// L02's per-tier "leaves out" cards. The title takes the plan's name; the bodies take the
     /// catalogue's own numbers, so the sentence cannot drift from the table above it.
@@ -1334,9 +1375,6 @@ enum L10n: String, CaseIterable, Sendable {
     /// competitions. They are LOCKED on Free, which is why they need a value of their own.
     /// The profile screen's shortcut to the plan the student is on (F13's subscription screen).
     case profileMyPlan               = "profile.myPlan"
-    /// Shown on the rewards screen: collecting the ratings a star balance is built from is not built
-    /// yet, so the state is stated as "Planned" rather than left to look broken.
-    case rewardRatingsPlanned        = "reward.ratingsPlanned"
     /// The stars the account may still spend — earned minus what used coupons consumed.
     case rewardBalanceLabel          = "reward.balanceLabel"
     /// The per-contribution list: title, ratings, average, stars and state.
@@ -1412,6 +1450,9 @@ enum L10n: String, CaseIterable, Sendable {
     case subscriptionProceed          = "subscription.proceed"
     case subscriptionPaymentTitle     = "subscription.paymentTitle"
     case subscriptionMethodTitle      = "subscription.methodTitle"
+    /// The hint under Pay while no method has been chosen: the picker starts with nothing ticked, so
+    /// the button is disabled and this says what would enable it.
+    case subscriptionChooseMethodHint = "subscription.chooseMethodHint"
     case subscriptionMethodCard       = "subscription.methodCard"
     case subscriptionMethodBenefitPay = "subscription.methodBenefitPay"
     case subscriptionMethodApplePay   = "subscription.methodApplePay"
@@ -1466,6 +1507,54 @@ enum L10n: String, CaseIterable, Sendable {
     case walletReasonPayment           = "wallet.reason.payment"
     /// L03's last summary row, after the wallet line: price → discount → wallet → total to pay.
     case subscriptionTotalToPay        = "subscription.totalToPay"
+
+    // MARK: L03's one choice
+    // The summary asks HOW the order is settled, once: full price, the wallet balance, or a code.
+    // Exactly one applies, so the wallet is spent only for the wallet choice and the code field is
+    // drawn only for the code choice. Each card carries the line that says what it does, because a
+    // choice between three ways of paying is not answerable from three labels.
+    /// The group's name, on screen and in the accessibility tree — "Total to pay" would have been a
+    /// second copy of the row above it, and names a figure rather than a decision.
+    case subscriptionChoiceHeading          = "subscription.choice.heading"
+    case subscriptionChoiceFullPrice        = "subscription.choice.fullPrice"
+    case subscriptionChoiceFullPriceDetail  = "subscription.choice.fullPriceDetail"
+    /// `%@` is the credit available, already formatted as money — the balance plus any unused value
+    /// of the plan being moved off.
+    case subscriptionChoiceWallet           = "subscription.choice.wallet"
+    case subscriptionChoiceWalletDetail     = "subscription.choice.walletDetail"
+    /// Said in the wallet card's own line when there is nothing to spend, so the disabled choice
+    /// explains itself instead of looking broken.
+    case subscriptionChoiceWalletEmpty      = "subscription.choice.walletEmpty"
+    case subscriptionChoiceCoupon           = "subscription.choice.coupon"
+    case subscriptionChoiceCouponDetail     = "subscription.choice.couponDetail"
+    /// What a LOCKED card says instead of its own line. The wallet and the coupon are the two savings
+    /// and an order carries one, so choosing either locks the other — and the sentence names the way
+    /// out rather than leaving a grey card unexplained.
+    case subscriptionChoiceLocked           = "subscription.choice.locked"
+    /// The Remove control under the choice in use, and its accessible label. Removing returns the
+    /// summary to "Pay full price" and unlocks both savings.
+    case subscriptionChoiceRemove           = "subscription.choice.remove"
+    case subscriptionChoiceRemoveLabel      = "subscription.choice.removeLabel"
+    /// The two amounts the wallet choice really produces: what the payment method is asked for, and
+    /// what is left in the wallet. Two `%@`s, both pre-formatted money.
+    ///
+    /// A percentage is an OFFER; once the credit caps it, the offer is not the payment. This states the
+    /// outcome, so the three chips never have to be trusted to arithmetic the student did not do.
+    case subscriptionChoiceWalletSplit     = "subscription.choice.walletSplit"
+
+    // MARK: L03's wallet share
+    // How much of the price comes out of the wallet, as one of three percentages taken from
+    // `CheckoutViewModel.walletPercentChoices`.
+    /// "25 %" — one choice in the row.
+    case subscriptionWalletPercent         = "subscription.walletPercent"
+    /// "Wallet (50 %)" — the summary row's label. Takes the chosen percentage, so the row says how its
+    /// amount was arrived at rather than only what it is.
+    case subscriptionWalletPercentLine     = "subscription.walletPercentLine"
+    /// Shown under the summary when an upgrade earns credit that this order does NOT spend: the
+    /// value still goes to the wallet in full, and the summary says so rather than letting the
+    /// student find it there later. `%@` is the amount, already formatted.
+    case subscriptionUpgradeCreditNote      = "subscription.upgradeCreditNote"
+
     /// The month's one discount has already been taken, so a code buys nothing this time.
     case subscriptionDiscountUsedThisMonth = "subscription.discountUsedThisMonth"
     /// The documented sandbox card, said before it is used.
@@ -1537,6 +1626,19 @@ enum L10n: String, CaseIterable, Sendable {
     case subscriptionStarsBalance           = "subscription.starsBalance"
     case subscriptionStarsCoupon            = "subscription.starsCoupon"
     case subscriptionStarsToNext            = "subscription.starsToNext"
+
+    // MARK: F13 the subscription screen's section grid
+    //
+    // The screen keeps the current-plan card, then offers its six sections as a grid of buttons, each
+    // opening a screen of its own. These are the BUTTON labels — separate keys from the panel
+    // headings they open (a button is a place, a heading is a statement), so the grid can be
+    // reworded without rewriting the screen it leads to.
+    case subscriptionGridFeatures           = "subscription.grid.features"
+    case subscriptionGridWallet             = "subscription.grid.wallet"
+    case subscriptionGridCards              = "subscription.grid.cards"
+    case subscriptionGridHistory            = "subscription.grid.history"
+    case subscriptionGridStars              = "subscription.grid.stars"
+    case subscriptionGridTerms              = "subscription.grid.terms"
 
     // MARK: F13 saved cards ("Card details")
     //
